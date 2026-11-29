@@ -218,6 +218,7 @@ CSS += """
 table.mt.pw td{font-variant-numeric:tabular-nums}table.mt.pw td .u{display:block;font-size:11px;color:var(--quiet);font-weight:400}
 table.mt.pw tr.we td{color:#8a939c}table.mt.pw td.warm{color:#c9473b;font-weight:600}table.mt.pw td.cool{color:#2f6fd0;font-weight:600}
 table.mt.pw td.pos,table.mt td.pos{color:#1d7a46;font-weight:700}
+.card.legacy{background:#f6f8fb}.card.legacy>b{font-size:14.5px}.card.legacy .tiles{margin:8px 0 0}
 """
 
 FONT = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
@@ -876,7 +877,12 @@ def verification_page(store, img_dir: Path) -> str:
     dparts, ddata = daily_verification_parts(store)
     mparts, mdata = month_verification_parts(store, img_dir)
     kparts = kma_compare_parts(store)
-    regions = _order(list(dparts) + list(mparts) + list(kparts))
+    # 권역 탭은 지금 쓰는 권역으로 고정(2026-11-29~: 전국·수도권·강원·충청·호남·경상). 옛 '중부'·'남부' 기록은 탭 대신
+    # 수도권·강원·충청 화면 위쪽에 '지난 기록'으로 보여 준다(그래프 id 가 겹치지 않게 숫자 칸만).
+    current = ["korea", "capital", "gangwon", "chungcheong", "honam", "yeongnam"]
+    legacy = {"central": ("capital", "gangwon", "chungcheong")}
+    have = set(dparts) | set(mparts) | set(kparts)
+    regions = current + [r for r in _order(have) if r not in current and r not in legacy and r != "south"]
     head = ("<div class='phead'><div><h1>정확도</h1><p class='meta'>지난 예측을 실제 날씨(ERA5)와 맞춰 본 성적</p></div>"
             "<a class='btn ghost' href='verification.xlsx' download>엑셀</a></div>")
     out = head + _region_tabs(regions)
@@ -889,6 +895,13 @@ def verification_page(store, img_dir: Path) -> str:
         out += f"<section class='rsec' data-region='{region}'>"
         if dt or mt:
             out += "<div class='tiles'>" + "".join(dt + mt) + "</div>"
+        for old, news in legacy.items():
+            if region in news and (old in dparts or old in mparts):
+                lt = dparts.get(old, ([], ""))[0] + mparts.get(old, ([], ""))[0]
+                out += ("<div class='card legacy'><b>지난 기록 · 옛 '중부'(수도권+강원+충청)</b>"
+                        "<p class='note'>11월 28일 발표까지는 세 권역을 '중부' 하나로 예측했습니다. 이 권역만의 성적은 "
+                        "11월 29일 발표분부터 쌓입니다(일별은 약 1주 뒤부터).</p>"
+                        + (f"<div class='tiles'>{''.join(lt)}</div>" if lt else "") + "</div>")
         # PC: 일별·1개월 성적 카드를 같은 줄·같은 높이로 (휴대폰은 위아래)
         out += ("<div class='dgrid eq st'><div class='gcol'><h3 class='sec'>일별 예측 "
                 "<span class='q'>· 날마다 실제 날씨와 비교</span></h3>"

@@ -1,0 +1,71 @@
+# 한 번만(필요할 때) 수동 실행: 권역을 바꾼 뒤 새 권역용 1개월 통계모델을 학습하고, 최신 1개월 전망에 새 권역을 더한다.
+# (2026-11-29 중부 → 수도권·강원·충청) 기상청 비교 기록도 새 권역으로 다시 저장 → 사이트 갱신·배포.
+name: month-regions
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "1개월 전망 발표일 (YYYY-MM-DD)"
+        required: true
+        default: "2026-11-26"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: kwagent
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Seoul
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  regions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: 한글 글꼴
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum && rm -rf ~/.cache/matplotlib
+      - name: 설치
+        run: pip install -e ".[llm]"
+      - name: 새 권역 학습 + 1개월 전망에 더하기
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python deploy/add_regions_month.py "${{ inputs.issue }}"
+      - name: 기상청 비교 기록을 새 권역으로
+        run: for f in data/kma/*.txt; do kwagent kma --file "$f"; done
+      - name: 웹사이트 생성
+        run: kwagent site
+      - name: 기록 커밋
+        run: |
+          git config user.name  "kwagent-bot"
+          git config user.email "kwagent-bot@users.noreply.github.com"
+          git add data/store.sqlite data/models reports data/era5
+          git commit -m "1개월 전망 새 권역 추가 ${{ inputs.issue }}" || echo "변경 없음"
+          git pull --rebase --autostash origin main || { git rebase --abort; echo '::error::기록 충돌'; exit 1; }
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: regions
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
