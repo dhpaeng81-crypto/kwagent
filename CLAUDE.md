@@ -160,6 +160,20 @@ kwagent/
 - 2단계(예정): Open-Meteo Historical Forecast/Previous Runs API 로 과거 예측 받아 첫날부터 보정, EMOS 퍼짐 보정,
   성적 기반 가중치. 3단계: 도시별(21지점), 기상청 GDAPS(결정론) 추가 검토.
 
+## 전력수요 예측 (`kwagent power`, 2026-11-29 사용자 요청 — 시안 단계)
+- 정답: EPSIS 전력수급실적 일별 최대전력(selectEkgeEpsMep.ajax POST beginDate/endDate=YYYYMMDD, 응답 HTML 안 JS 에서 c4=최대전력,
+  c7=최대 시각). 2005~어제, data/power/epsis_daily.csv 로 커밋. 발전단·전력시장 기준 → 자가용·한전 PPA 태양광 등 시장 밖 발전 빠짐.
+  시간별 수요(공공데이터포털 15065266)는 2025년 1년치 파일만 있어 아직 안 씀(낮 시간 수요 예측은 시간별 과거자료 확보 후).
+- 날씨: 권역(중부·호남·경상) 평균을 전력 사용량 비중 0.59/0.126/0.276 으로 가중(ZONE_W). 학습=ERA5, 예측=daily_forecasts(combined).
+- 모델(power.py): 비율(최대전력/30일 전까지 365일 평균)을 HistGBR 로. 특징 FEATS, 핵심은 srad_x = 일사량×태양광 설비용량(SOLAR_GW 대략값)/30
+  — 이것 넣고 2023~25 오차 3.1~3.6% → 1.7~1.9%. 최근 가중 반감기(2·4·8년·없음)를 최근 2년 시험으로 재학습 때마다 선택.
+  봄·가을 하루 최대전력의 93~98%가 17시 이후(태양광) → 일사량 효과가 일 최대에선 일부만 보임.
+- 범위: 날씨 q10/50/90 → 300개 경우(기온 셋 같은 방향, 일사량↔운량 반대) × 계절별 모델 잔차 → 10/50/90%.
+- 스스로 고치기: power_verification 채점(+ERA5 로 '모델 탓' 분리) → 예보일 구간별 최근 60건 치우침(10건~, ±10%)·범위 배율(15건~,
+  적중 80% 목표) → 7일마다 재학습(power_model_log). 첫 실행 때 저장된 지난 일별 예측으로 소급 예측·채점.
+- 표: power_forecasts, power_verification, power_model_log (power.SCHEMA, CREATE IF NOT EXISTS). 화면 power_site.py + static/power.js.
+- daily.yml 에 `kwagent power` 단계(continue-on-error). holidays 패키지 필요.
+
 ## 할 일 (우선순위)
 **P0 — 첫 실운영**
 1. 사용자와 함께 GitHub 저장소 생성·푸시, Pages(Source=GitHub Actions) 켜기, `weekly-forecast` 수동 실행.

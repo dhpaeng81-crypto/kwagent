@@ -89,7 +89,7 @@ def _backfill(agent: Agent) -> bool:
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="kwagent")
     ap.add_argument("command", choices=["backfill", "train", "run", "forecast", "verify", "backtest", "status",
-                                        "site", "doctor", "daily", "kma"])
+                                        "site", "doctor", "daily", "kma", "power"])
     ap.add_argument("--config", default=None)
     ap.add_argument("--issue", type=_d)
     ap.add_argument("--asof", type=_d, help="기준일(기본: 어제)")
@@ -97,6 +97,7 @@ def main(argv=None):
     ap.add_argument("--end", type=_d)
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--file", help="kma: 받아 둔 기상청 PDF 글자(txt) 파일로 저장만")
+    ap.add_argument("--train", action="store_true", help="power: 지금 다시 학습")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
@@ -120,6 +121,13 @@ def main(argv=None):
     agent = Agent(cfg, offline=a.offline, asof=a.asof)
     if a.command == "backfill":
         _backfill(agent)
+        return
+    if a.command == "power":      # 전력수요(일 최대전력) 실적 수집 → 채점 → (7일마다) 재학습 → 예측
+        from . import power
+        agent = Agent(cfg, offline=a.offline)
+        if a.train:
+            print(json.dumps(power.train(cfg, agent.store), ensure_ascii=False, default=str))
+        print(json.dumps(power.run(agent, a.issue), ensure_ascii=False, default=str))
         return
     if a.command == "kma":        # 기상청 1개월전망 수집(벤치마크)
         from . import kma

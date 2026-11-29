@@ -1,0 +1,495 @@
+"""전력수요(일 최대전력) 예측 — 기상예측을 활용한 1~4주 전망과 스스로 고치는 채점 루프 (2026-11-29 사용자 요청).
+
+정답 자료: 전력거래소 전력통계정보시스템(EPSIS) '전력수급실적'의 일별 최대전력(MW).
+  = 전력시장 발전기가 전력망으로 보낸 전기(발전단). 자가용 태양광·한전 직접계약(PPA) 소규모 태양광 등
+    '시장 밖' 발전은 빠져 있어서, 맑은 날 낮에는 그만큼 수요가 작게 잡힌다.
+날씨: ERA5(학습)·일별 앙상블 예측(예측) 의 권역 평균을 지역별 전력 사용량 비중으로 묶은 '전국 전력가중 날씨'.
+
+모델: 수요 수준(30일 전까지의 365일 평균 최대전력)에 대한 비율을 기온·일사량·운량·요일·공휴일·계절로 학습.
+  - 일사량 × 태양광 보급량(시장 밖 태양광이 늘수록 맑은 날 수요 감소가 커짐)
+  - 최근 자료 가중(반감기). 반감기는 재학습 때마다 최근 2년 성적으로 다시 고른다.
+  - 예측 범위: 날씨 예측의 퍼짐(10/50/90%)으로 수백 개 날씨 경우를 만들어 넣고, 모델 자체 오차(교차검증 잔차)를 더함.
+
+스스로 고치기(매일):
+  1) 채점: 어제까지의 실제 최대전력으로 지난 예측(모든 예보일)을 채점 → power_verification
+  2) 원인 나누기: ERA5(실제 날씨)가 나오면 같은 모델로 다시 계산해 '날씨 예측 오차'와 '수요 모델 오차'를 분리
+  3) 치우침 보정: 예보일 구간별 최근 60건의 실제/예측 비율 중앙값 → 다음 예측에 곱함(10건 이상부터)
+  4) 범위 보정: 10~90% 범위 적중률이 80%가 되도록 범위 폭을 늘리거나 줄임(15건 이상부터)
+  5) 재학습: 7일마다 새 실적을 넣어 다시 학습, 반감기 재선택, 결과를 power_model_log 에 남김
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .calendar import today_kst
+
+log = logging.getLogger(__name__)
+
+EPSIS_PAGE = "https://epsis.kpx.or.kr/epsisnew/selectEkgeEpsMepChart.do?menuId=030100"
+EPSIS_AJAX = "https://epsis.kpx.or.kr/epsisnew/selectEkgeEpsMep.ajax"
+UA = "Mozilla/5.0 (X11; Linux x86_64) kwagent-power"
+# 권역별 전력 사용량 비중(한전 시·도별 판매량 기준 대략값): 중부(수도권·강원·충청)·호남·경상. 제주는 1% 미만이라 뺌
+ZONE_W = {"central": 0.59, "honam": 0.126, "yeongnam": 0.276}
+WX = ("temp", "tmax", "tmin", "cloud", "srad")
+# 전국 태양광 설비용량(GW, 연말 대략값) — 시장 밖 태양광 비중 추세의 대용값. 이후는 연 +2.5GW 로 늘림
+SOLAR_GW = {2009: 0.5, 2010: 0.65, 2011: 0.73, 2012: 1.0, 2013: 1.5, 2014: 2.4, 2015: 3.6, 2016: 4.5,
+            2017: 5.8, 2018: 7.9, 2019: 11.0, 2020: 15.4, 2021: 19.9, 2022: 23.0, 2023: 26.5, 2024: 29.5,
+            2025: 32.0}
+HALF_LIVES = (2.0, 4.0, 8.0, 0.0)          # 년, 0 = 가중 없음
+LEAD_BINS = ((1, 3, "1~3일"), (4, 7, "4~7일"), (8, 14, "8~14일"), (15, 28, "15~28일"))
+FEATS = ["temp", "tmax", "tmin", "cloud", "srad", "srad_x", "t_3d", "dow", "hol", "lunar", "doy"]
+WEEKDAY = "월화수목금토일"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS power_forecasts(
+  issue TEXT, date TEXT, lead INT, q10 REAL, q50 REAL, q90 REAL, med_raw REAL, normal REAL,
+  bias REAL, spread REAL, base REAL, model TEXT,
+  PRIMARY KEY(issue, date));
+CREATE TABLE IF NOT EXISTS power_verification(
+  issue TEXT, date TEXT, lead INT, actual REAL, q50 REAL, med_raw REAL, q10 REAL, q90 REAL,
+  err_pct REAL, abs_pct REAL, in_band INT, perfect REAL, model_pct REAL, normal_abs_pct REAL,
+  PRIMARY KEY(issue, date));
+CREATE TABLE IF NOT EXISTS power_model_log(
+  trained TEXT PRIMARY KEY, data_end TEXT, half_life REAL, cv_mape REAL, cv_mape_clim REAL,
+  srad_mw REAL, n INT, note TEXT);
+"""
+
+
+def _store(store):
+    store.con.executescript(SCHEMA)
+    return store
+
+
+# ---------------------------------------------------------------- 실적 수집 (EPSIS)
+_ROW = re.compile(r'c1 = textFormmat\("([^"]*)".*?c3 = textFormmat\("([^"]*)".*?c4 = textFormmat\("([^"]*)".*?'
+                  r'c7 = textFormmat\("([^"]*)".*?c8 = \("([^"]*)".*?'
+                  r'"year":"(\d+)",\s*"month":"(\d+)",\s*"day":"(\d+)"', re.S)
+
+
+def parse_epsis(text: str) -> pd.DataFrame:
+    rows = []
+    for cap, sup, peak, ptime, mn, y, m, d in _ROW.findall(text):
+        rows.append({"date": f"{y}-{m}-{d}", "peak_mw": float(peak), "capacity_mw": float(cap),
+                     "supply_mw": float(sup), "peak_hour": int(ptime[11:13]) if len(ptime) >= 13 else None,
+                     "min_mw": float(mn) or None})
+    return pd.DataFrame(rows)
+
+
+def fetch_epsis(start: date, end: date, timeout: int = 90) -> pd.DataFrame:
+    import requests
+    s = requests.Session()
+    s.headers["User-Agent"] = UA
+    s.get(EPSIS_PAGE, timeout=timeout)
+    out = []
+    for y in range(start.year, end.year + 1):
+        a = max(start, date(y, 1, 1))
+        b = min(end, date(y, 12, 31))
+        for k in range(4):
+            try:
+                r = s.post(EPSIS_AJAX, data={"beginDate": f"{a:%Y%m%d}", "endDate": f"{b:%Y%m%d}",
+                                             "selYear": "", "selMonth": ""}, timeout=timeout)
+                df = parse_epsis(r.text)
+                if not df.empty:
+                    out.append(df)
+                    break
+            except Exception as e:     # noqa: BLE001
+                log.warning("EPSIS %s 재시도 %d: %s", y, k + 1, e)
+            time.sleep(3)
+        time.sleep(1)
+    if not out:
+        return pd.DataFrame(columns=["date", "peak_mw"])
+    df = pd.concat(out).drop_duplicates("date", keep="last").sort_values("date")
+    return df[(df["date"] >= str(start)) & (df["date"] <= str(end))]
+
+
+def actuals_path(cfg) -> Path:
+    p = cfg.root / "data" / "power"
+    p.mkdir(parents=True, exist_ok=True)
+    return p / "epsis_daily.csv"
+
+
+def update_actuals(cfg, offline: bool = False) -> pd.DataFrame:
+    """data/power/epsis_daily.csv 를 어제까지 이어 받음(최근 14일은 잠정치가 바뀔 수 있어 다시 받음)."""
+    path = actuals_path(cfg)
+    old = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["date", "peak_mw"])
+    if offline:
+        return old
+    end = today_kst() - timedelta(days=1)
+    start = date(2005, 1, 1) if old.empty else date.fromisoformat(old["date"].max()) - timedelta(days=14)
+    new = fetch_epsis(start, end)
+    df = pd.concat([old, new]).drop_duplicates("date", keep="last").sort_values("date")
+    df.to_csv(path, index=False)
+    log.info("EPSIS 실적 %d일 (마지막 %s, 이번에 %d일 받음)", len(df), df["date"].max(), len(new))
+    return df
+
+
+# ---------------------------------------------------------------- 특징
+def solar_gw(d) -> np.ndarray:
+    d = pd.to_datetime(pd.Series(d))
+    yrs = np.array(sorted(SOLAR_GW))
+    caps = np.array([SOLAR_GW[y] for y in yrs])
+    t = d.dt.year + (d.dt.dayofyear - 1) / 365.0 - 1.0     # 연말값 → 그해 1월 1일엔 전년 말 값
+    last = yrs[-1]
+    ext = caps[-1] + 2.5 * np.clip(t.to_numpy() - last, 0, None)
+    return np.where(t.to_numpy() > last, ext, np.interp(t.to_numpy(), yrs, caps))
+
+
+def _holidays():
+    import holidays
+    return holidays.KR(years=range(2004, today_kst().year + 3))
+
+
+def calendar_feats(dates) -> pd.DataFrame:
+    kr = _holidays()
+    lunar = [d for d, n in kr.items() if ("설날" in n or "추석" in n)]
+    idx = pd.to_datetime(pd.Series(dates))
+    dd = idx.dt.date
+    return pd.DataFrame({
+        "dow": idx.dt.dayofweek.to_numpy(),
+        "hol": [int(x in kr) for x in dd],
+        "lunar": [int(any(abs((x - y).days) <= 2 for y in lunar)) for x in dd],
+        "doy": idx.dt.dayofyear.to_numpy(),
+    }, index=idx.to_numpy())
+
+
+def zone_weather_obs(cfg) -> pd.DataFrame:
+    """ERA5 지점 → 권역 평균 → 전력 비중 가중 전국 날씨 (일별)."""
+    from .regions import points_for
+    era = cfg.path("era5")
+    frames = []
+    for zone in ZONE_W:
+        names = {p.stn for p in points_for(zone)}
+        z = []
+        for stn in names:
+            f = era / f"era5_{stn}.csv.gz"
+            if f.exists():
+                d = pd.read_csv(f, parse_dates=["date"])
+                z.append(d[d["member"] == -1][["date", *WX]])
+        if z:
+            frames.append(pd.concat(z).groupby("date")[list(WX)].mean().mul(ZONE_W[zone]))
+    tot = sum(ZONE_W.values())
+    return (sum(frames) / tot).dropna()
+
+
+def add_feats(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df["srad_x"] = df["srad"] * solar_gw(df.index) / 30.0
+    df["t_3d"] = df["temp"].rolling(3, min_periods=1).mean()
+    return df.join(calendar_feats(df.index))
+
+
+def base_level(peaks: pd.Series, dates) -> np.ndarray:
+    """수요 수준: 각 날짜의 30일 전까지 365일 평균 최대전력 (4주 앞 예측에도 이미 알려진 값)."""
+    s = peaks.sort_index()
+    roll = s.rolling("365D", min_periods=300).mean()
+    when = pd.to_datetime(pd.Series(dates)) - pd.Timedelta(days=30)
+    return roll.asof(pd.DatetimeIndex(when)).to_numpy()
+
+
+def training_frame(cfg, actual: pd.DataFrame) -> pd.DataFrame:
+    wx = zone_weather_obs(cfg)
+    pk = actual.assign(date=pd.to_datetime(actual["date"])).set_index("date")["peak_mw"]
+    pk = pk[pk.index >= "2006-01-01"]
+    df = add_feats(wx).join(pk, how="inner")
+    df["base"] = base_level(pk, df.index)
+    df = df.dropna(subset=["base", "peak_mw", *FEATS])
+    df["ratio"] = df["peak_mw"] / df["base"]
+    return df
+
+
+# ---------------------------------------------------------------- 학습
+def _model():
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    return HistGradientBoostingRegressor(max_iter=400, learning_rate=0.05, max_leaf_nodes=31, random_state=0,
+                                         categorical_features=[FEATS.index("dow")])
+
+
+def _weights(idx, end, half_life):
+    if not half_life:
+        return np.ones(len(idx))
+    age = (pd.Timestamp(end) - pd.to_datetime(idx)).days / 365.25
+    return 0.5 ** (np.asarray(age) / half_life)
+
+
+def _clim_like(test: pd.DataFrame, clim: pd.DataFrame) -> pd.DataFrame:
+    tc = test.copy()
+    for c in WX:
+        tc[c] = clim.loc[tc["doy"].clip(upper=366), c].to_numpy()
+    tc["t_3d"] = tc["temp"]
+    tc["srad_x"] = tc["srad"] * solar_gw(tc.index) / 30.0
+    return tc
+
+
+def obs_climatology(wx: pd.DataFrame) -> pd.DataFrame:
+    w = wx[(wx.index.year >= 1991) & (wx.index.year <= 2020)]
+    c = w.groupby(w.index.dayofyear)[list(WX)].mean()
+    c = pd.concat([c.iloc[-15:], c, c.iloc[:15]]).rolling(31, center=True).mean().iloc[15:-15]
+    return c
+
+
+def train(cfg, store, actual: pd.DataFrame | None = None) -> dict:
+    """반감기 고르기(최근 2년 시험) → 전체 재학습 → 잔차 분포(범위용) 저장 → 기록."""
+    import joblib
+    _store(store)
+    actual = actual if actual is not None else pd.read_csv(actuals_path(cfg))
+    df = training_frame(cfg, actual)
+    end = df.index.max()
+    split = end - pd.Timedelta(days=730)
+    tr, te = df[df.index <= split], df[df.index > split]
+    wx = zone_weather_obs(cfg)
+    clim = obs_climatology(wx)
+    scores = {}
+    for hl in HALF_LIVES:
+        m = _model().fit(tr[FEATS], tr["ratio"], sample_weight=_weights(tr.index, split, hl))
+        p = m.predict(te[FEATS]) * te["base"]
+        scores[hl] = float((abs(p - te["peak_mw"]) / te["peak_mw"]).mean() * 100)
+    hl = min(scores, key=scores.get)
+    m = _model().fit(tr[FEATS], tr["ratio"], sample_weight=_weights(tr.index, split, hl))
+    pc = m.predict(_clim_like(te, clim)[FEATS]) * te["base"]
+    cv_clim = float((abs(pc - te["peak_mw"]) / te["peak_mw"]).mean() * 100)
+    # 최근 2년 시험 잔차(비율, 계절별) → 예측 범위에 쓰는 '모델 자체 오차'
+    pt = m.predict(te[FEATS])
+    resid = pd.DataFrame({"r": te["ratio"].to_numpy() / pt, "m": te.index.month})
+    season = {s: resid.loc[resid["m"].isin(ms), "r"].to_numpy()
+              for s, ms in (("winter", [12, 1, 2]), ("spring", [3, 4, 5]), ("summer", [6, 7, 8]), ("autumn", [9, 10, 11]))}
+    # 일사량 효과(MW per MJ/m²): 최근 시점, 봄 평일 15°C 근처에서 일사량만 바꿔 보기
+    probe = te[(te["dow"] < 5) & (te["hol"] == 0)].tail(60)
+    if len(probe):
+        hi, lo = probe.copy(), probe.copy()
+        for x, v in ((hi, 22.0), (lo, 8.0)):
+            x["srad"] = v
+            x["srad_x"] = v * solar_gw(x.index) / 30.0
+            x["cloud"] = 30.0 if v > 10 else 85.0
+        full = _model().fit(df[FEATS], df["ratio"], sample_weight=_weights(df.index, end, hl))
+        srad_mw = float(((full.predict(hi[FEATS]) - full.predict(lo[FEATS])) * probe["base"]).mean() / 14.0)
+    else:
+        full = _model().fit(df[FEATS], df["ratio"], sample_weight=_weights(df.index, end, hl))
+        srad_mw = float("nan")
+    path = cfg.path("models") / "power.joblib"
+    meta = {"trained": f"{datetime.now():%Y-%m-%d %H:%M}", "data_end": f"{end:%Y-%m-%d}", "half_life": hl,
+            "scores": scores, "cv_mape": scores[hl], "cv_mape_clim": cv_clim, "srad_mw": srad_mw,
+            "n": int(len(df)), "feats": FEATS}
+    joblib.dump({"model": full, "resid": season, "meta": meta}, path)
+    store._upsert("power_model_log", {"trained": meta["trained"], "data_end": meta["data_end"], "half_life": hl,
+                                      "cv_mape": scores[hl], "cv_mape_clim": cv_clim, "srad_mw": srad_mw,
+                                      "n": meta["n"], "note": json.dumps({str(k): round(v, 3) for k, v in scores.items()})})
+    store.commit()
+    log.info("전력 모델 학습: 반감기 %s년, 최근 2년 오차 %.2f%% (평년 날씨 %.2f%%)", hl or "없음", scores[hl], cv_clim)
+    return meta
+
+
+def load_model(cfg):
+    import joblib
+    p = cfg.path("models") / "power.joblib"
+    return joblib.load(p) if p.exists() else None
+
+
+# ---------------------------------------------------------------- 예측
+def _season(month: int) -> str:
+    return {12: "winter", 1: "winter", 2: "winter", 3: "spring", 4: "spring", 5: "spring",
+            6: "summer", 7: "summer", 8: "summer"}.get(month, "autumn")
+
+
+def _lead_bin(lead: int) -> str:
+    return next(lb for a, b, lb in LEAD_BINS if a <= lead <= b)
+
+
+def weather_forecast(store, issue: date) -> pd.DataFrame:
+    """일별 예측(store.daily_forecasts, 최종 결합) → 전력 비중 가중 전국 날씨: 변수별 q10/q50/q90, 평년."""
+    d = store.df("SELECT region, date, lead, var, q10, q50, q90, normal FROM daily_forecasts "
+                 "WHERE issue=? AND source='combined' AND region IN ('central','honam','yeongnam')", (str(issue),))
+    if d.empty:
+        return d
+    d["w"] = d["region"].map(ZONE_W)
+    cols = ["q10", "q50", "q90", "normal"]
+    for c in cols:
+        d[c] = d[c] * d["w"]
+    g = d.groupby(["date", "lead", "var"])
+    out = g[cols].sum().div(g["w"].sum(), axis=0).reset_index()
+    return out[out["var"].isin(WX)]
+
+
+def _scenarios(wf: pd.DataFrame, n: int = 300, seed: int = 0) -> dict[str, np.ndarray]:
+    """변수별 10/50/90% → n 개 날씨 경우. 기온 셋은 같은 방향으로, 일사량↔운량은 반대로 움직이게."""
+    rng = np.random.default_rng(seed)
+    z_t = rng.standard_normal(n)
+    z_s = 0.3 * z_t + np.sqrt(1 - 0.09) * rng.standard_normal(n)
+    out = {}
+    for v in WX:
+        r = wf[wf["var"] == v]
+        if r.empty:
+            continue
+        q10, q50, q90 = (float(r[c].iloc[0]) for c in ("q10", "q50", "q90"))
+        z = z_t if v in ("temp", "tmax", "tmin") else (z_s if v == "srad" else -z_s)
+        lo, hi = (q50 - q10) / 1.2816, (q90 - q50) / 1.2816
+        out[v] = q50 + np.where(z < 0, z * lo, z * hi)
+    if "cloud" in out:
+        out["cloud"] = np.clip(out["cloud"], 0, 100)
+    if "srad" in out:
+        out["srad"] = np.clip(out["srad"], 0.3, None)
+    return out
+
+
+def correction(store, lead: int, window: int = 60, min_bias: int = 10, min_spread: int = 15) -> tuple[float, float, int]:
+    """같은 예보일 구간의 최근 채점으로 (치우침 배율, 범위 배율, 건수)."""
+    a, b, _ = next(x for x in LEAD_BINS if x[0] <= lead <= x[1])
+    v = store.df("SELECT actual, med_raw, q10, q50, q90 FROM power_verification WHERE lead BETWEEN ? AND ? "
+                 "ORDER BY date DESC LIMIT ?", (a, b, window))
+    bias, spread = 1.0, 1.0
+    if len(v) >= min_bias:
+        bias = float(np.clip(np.median(v["actual"] / v["med_raw"]), 0.9, 1.1))
+    if len(v) >= min_spread:
+        half = np.where(v["actual"] >= v["q50"], v["q90"] - v["q50"], v["q50"] - v["q10"]).clip(1, None)
+        e = np.abs(v["actual"] - v["q50"]) / half          # 1 = 범위 끝
+        spread = float(np.clip(np.quantile(e, 0.8), 0.5, 3.0))
+    return bias, spread, len(v)
+
+
+def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None = None) -> dict | None:
+    _store(store)
+    pack = load_model(cfg)
+    if pack is None:
+        log.warning("전력 모델이 없습니다 — kwagent power --train 먼저")
+        return None
+    issue = issue or today_kst()
+    wf = weather_forecast(store, issue)
+    if wf.empty:
+        log.warning("%s 일별 기상예측이 없어 전력 예측을 건너뜀", issue)
+        return None
+    actual = actual if actual is not None else pd.read_csv(actuals_path(cfg))
+    pk = actual.assign(date=pd.to_datetime(actual["date"])).set_index("date")["peak_mw"]
+    m, resid, meta = pack["model"], pack["resid"], pack["meta"]
+    rng = np.random.default_rng(1)
+    days = []
+    dates = sorted(wf["date"].unique())
+    cal = calendar_feats(dates)
+    base = dict(zip(dates, base_level(pk, dates)))
+    # 3일 평균기온은 예측값(가운데값)으로 이어서 계산
+    t50 = wf[wf["var"] == "temp"].set_index("date")["q50"].reindex(dates)
+    t3 = t50.rolling(3, min_periods=1).mean()
+    for d in dates:
+        r = wf[wf["date"] == d]
+        lead = int(r["lead"].iloc[0])
+        sc = _scenarios(r, seed=lead)
+        n = len(next(iter(sc.values())))
+        X = pd.DataFrame({v: sc[v] for v in WX})
+        X["srad_x"] = X["srad"] * solar_gw([d] * n) / 30.0
+        X["t_3d"] = X["temp"] - float(t50[d]) + float(t3[d])
+        for c in ("dow", "hol", "lunar", "doy"):
+            X[c] = int(cal.loc[pd.Timestamp(d), c])
+        ratio = m.predict(X[FEATS])
+        rs = resid[_season(pd.Timestamp(d).month)]
+        sim = ratio * rng.choice(rs, size=n) * base[d]
+        med_raw = float(np.median(ratio) * base[d])
+        bias, spread, nv = correction(store, lead)
+        q50 = float(np.median(sim)) * bias
+        q10 = q50 - (float(np.median(sim)) - float(np.quantile(sim, 0.1))) * bias * spread
+        q90 = q50 + (float(np.quantile(sim, 0.9)) - float(np.median(sim))) * bias * spread
+        # 평년 날씨로 계산한 '평년 수요'(같은 요일·공휴일 조건)
+        Xn = X.iloc[:1].copy()
+        for v in WX:
+            nv_ = r.loc[r["var"] == v, "normal"]
+            Xn[v] = float(nv_.iloc[0]) if len(nv_) and pd.notna(nv_.iloc[0]) else Xn[v]
+        Xn["srad_x"] = Xn["srad"] * solar_gw([d]) / 30.0
+        Xn["t_3d"] = Xn["temp"]
+        normal = float(m.predict(Xn[FEATS])[0] * base[d])
+        row = {"issue": str(issue), "date": d, "lead": lead, "q10": q10, "q50": q50, "q90": q90, "med_raw": med_raw,
+               "normal": normal, "bias": bias, "spread": spread, "base": float(base[d]), "model": meta["trained"]}
+        store._upsert("power_forecasts", row)
+        dd = pd.Timestamp(d)
+        days.append({**row, "label": f"{dd.month}.{dd.day}({WEEKDAY[dd.dayofweek]})",
+                     "hol": bool(cal.loc[dd, "hol"]), "dow": int(cal.loc[dd, "dow"]), "nver": nv})
+    store.commit()
+    recent = pk[pk.index > pd.Timestamp(issue) - pd.Timedelta(days=15)]
+    res = {"issue": str(issue), "days": days, "meta": meta,
+           "recent": [{"date": f"{k:%Y-%m-%d}", "actual": float(v)} for k, v in recent.items()]}
+    out = cfg.path("reports") / "power"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"power_{issue}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    return res
+
+
+# ---------------------------------------------------------------- 채점
+def verify(cfg, store, actual: pd.DataFrame | None = None) -> int:
+    """실적이 나온 지난 예측을 채점. ERA5 가 있으면 '실제 날씨로 다시 계산'해 원인을 나눔."""
+    _store(store)
+    actual = actual if actual is not None else pd.read_csv(actuals_path(cfg))
+    act = dict(zip(actual["date"], actual["peak_mw"]))
+    f = store.df("SELECT * FROM power_forecasts")
+    if f.empty:
+        return 0
+    done = store.df("SELECT issue, date, perfect FROM power_verification")
+    have = {(r.issue, r.date): r.perfect for r in done.itertuples()}
+    f = f[f["date"].isin(act.keys())]
+    pack = load_model(cfg)
+    wx = add_feats(zone_weather_obs(cfg)) if pack is not None else None
+    n = 0
+    for r in f.itertuples():
+        key = (r.issue, r.date)
+        if key in have and have[key] is not None and not pd.isna(have[key]):
+            continue
+        a = float(act[r.date])
+        perfect = None
+        if wx is not None and pd.Timestamp(r.date) in wx.index:
+            x = wx.loc[[pd.Timestamp(r.date)], FEATS]
+            perfect = float(pack["model"].predict(x)[0] * r.base)
+        store._upsert("power_verification", {
+            "issue": r.issue, "date": r.date, "lead": int(r.lead), "actual": a, "q50": r.q50, "med_raw": r.med_raw,
+            "q10": r.q10, "q90": r.q90, "err_pct": (r.q50 - a) / a * 100, "abs_pct": abs(r.q50 - a) / a * 100,
+            "in_band": int(r.q10 <= a <= r.q90), "perfect": perfect,
+            "model_pct": None if perfect is None else abs(perfect - a) / a * 100,
+            "normal_abs_pct": abs(r.normal - a) / a * 100})
+        n += 1
+    store.commit()
+    return n
+
+
+def summary(store) -> pd.DataFrame:
+    _store(store)
+    v = store.df("SELECT * FROM power_verification")
+    if v.empty:
+        return v
+    v["bin"] = v["lead"].map(_lead_bin)
+    g = v.groupby("bin")
+    s = pd.DataFrame({"n": g.size(), "mape": g["abs_pct"].mean(), "bias": g["err_pct"].mean(),
+                      "cover": g["in_band"].mean(), "normal_mape": g["normal_abs_pct"].mean(),
+                      "model_mape": g["model_pct"].mean()}).reset_index()
+    order = [lb for *_, lb in LEAD_BINS]
+    return s.set_index("bin").reindex([o for o in order if o in s["bin"].values]).reset_index()
+
+
+# ---------------------------------------------------------------- 한 번에
+def run(agent, issue: date | None = None, retrain_days: int = 7) -> dict:
+    cfg, store = agent.cfg, agent.store
+    _store(store)
+    actual = update_actuals(cfg, offline=agent.offline)
+    nv = verify(cfg, store, actual)
+    pack = load_model(cfg)
+    age = None
+    if pack is not None:
+        age = (datetime.now() - datetime.strptime(pack["meta"]["trained"], "%Y-%m-%d %H:%M")).days
+    if pack is None or age >= retrain_days:
+        train(cfg, store, actual)
+    # 처음 돌 때: 저장된 지난 일별 기상예측(최근 14개 발표)으로 소급 예측 → 바로 채점이 시작되게
+    if store.df("SELECT COUNT(*) n FROM power_forecasts")["n"].iloc[0] == 0:
+        past = store.df("SELECT DISTINCT issue FROM daily_forecasts WHERE source='combined' ORDER BY issue DESC LIMIT 15")
+        for d in sorted(past["issue"])[:-1]:
+            forecast(cfg, store, date.fromisoformat(d), actual)
+        nv += verify(cfg, store, actual)
+    res = forecast(cfg, store, issue, actual)
+    return {"verified": nv, "issue": res and res["issue"], "days": res and len(res["days"]),
+            "model": load_model(cfg)["meta"]}
+
+
+def latest(cfg) -> dict | None:
+    p = cfg.path("reports") / "power"
+    fs = sorted(p.glob("power_*.json")) if p.exists() else []
+    return json.loads(fs[-1].read_text(encoding="utf-8")) if fs else None

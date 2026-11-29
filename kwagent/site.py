@@ -214,6 +214,11 @@ table.mgrid th.l{width:58px;font-size:12.5px}table.mgrid td{height:50px;border-w
 }
 """
 CSS = CSS.replace("/*METHODS*/", METHODS_CSS)
+CSS += """
+table.mt.pw td{font-variant-numeric:tabular-nums}table.mt.pw td .u{display:block;font-size:11px;color:var(--quiet);font-weight:400}
+table.mt.pw tr.we td{color:#8a939c}table.mt.pw td.warm{color:#c9473b;font-weight:600}table.mt.pw td.cool{color:#2f6fd0;font-weight:600}
+table.mt.pw td.pos,table.mt td.pos{color:#1d7a46;font-weight:700}
+"""
 
 FONT = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
         '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap" '
@@ -221,7 +226,7 @@ FONT = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
 
 
 STATIC = Path(__file__).parent / "static"
-ICON_FILES = ("chart.umd.min.js", "daily.js", "month.js", "verify.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+ICON_FILES = ("chart.umd.min.js", "daily.js", "power.js", "month.js", "verify.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
               "icon-maskable-512.png")
 ICON_HEAD = ('<link rel="icon" href="{root}favicon.svg" type="image/svg+xml">'
              '<link rel="icon" href="{root}favicon-32.png" sizes="32x32" type="image/png">'
@@ -254,6 +259,7 @@ def _page(title: str, body: str, active: str, root: str = "") -> str:
     nav = "".join(f'<a href="{root}{href}" class="{"on" if key == active else ""}">{name}</a>'
                   for key, href, name in (("daily", "index.html", "4주 일별"),
                                           ("month", "month.html", "1개월 전망"),
+                                          ("power", "power.html", "전력수요"),
                                           ("archive", "archive.html", "지난 전망"),
                                           ("verify", "verification.html", "정확도")))
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
@@ -1045,6 +1051,17 @@ def build(cfg, store, out: str | Path | None = None) -> str:
     page = _page(f"{'4주' if ndays > 14 else '2주'} 일별 예측 · 한국 기상전망", body, "daily")
     for name in ("index.html", "daily.html"):          # 기본 화면 = 2주 일별 (daily.html 은 옛 주소)
         (site / name).write_text(page, encoding="utf-8")
+    # 전력수요 (최신 1개)
+    from . import power as _pw, power_site
+    pres = _pw.latest(cfg)
+    if pres:
+        (site / "power.html").write_text(_page("전력수요 예측 · 한국 기상전망", power_site.body(pres, store), "power"),
+                                         encoding="utf-8")
+        power_site.to_excel(pres, site / f"power_{pres['issue']}.xlsx")
+        rights.stamp_xlsx(site / f"power_{pres['issue']}.xlsx")
+    else:
+        (site / "power.html").write_text(_page("전력수요 예측", "<h1>전력수요 예측</h1><div class='card'>아직 예측이 없습니다.</div>",
+                                               "power"), encoding="utf-8")
     # 홈 화면 추가용 아이콘·매니페스트
     for name in ICON_FILES:
         shutil.copy2(STATIC / name, site / name)
