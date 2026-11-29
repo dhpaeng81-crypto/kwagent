@@ -90,7 +90,7 @@ jobs:
         run: |
           git config user.name  "kwagent-bot"
           git config user.email "kwagent-bot@users.noreply.github.com"
-          for f in data/era5 data/store.sqlite data/power data/models/power.joblib reports; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in data/era5 data/store.sqlite data/power data/models/power.joblib data/models/power_regional.joblib reports; do if [ -e "$f" ]; then git add "$f"; fi; done
           git commit -m "daily $(date +%F)" || echo "변경 없음"
           git pull --rebase --autostash origin main || { git rebase --abort; echo '::error::기록 충돌 — 다른 실행이 먼저 커밋함'; exit 1; }
           git push

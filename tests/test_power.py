@@ -63,3 +63,21 @@ def test_power_page(tmp_path):
     html = power_site.body({"issue": "2026-11-29", "days": days, "meta": meta, "recent": []}, s)
     assert "전력수요 예측" in html and "스스로 고치기" in html and "75.0" in html and "id=\"pdata\"" in html
     assert power_site.to_excel({"days": days, "meta": meta}, tmp_path / "p.xlsx").exists()
+
+
+def test_regional_split(tmp_path):
+    """한전 지역본부 시간별 자료 → 전국 최대전력 시각의 권역 몫, 합이 1."""
+    from kwagent import power_regional as R
+    rows = []
+    for d in ("2024-01-02", "2024-01-03"):
+        for h in (11, 19):
+            for hq, v in (("서울본부", 400), ("강원본부", 30), ("충북본부", 170), ("전북본부", 120), ("경남본부", 270), ("제주본부", 10)):
+                rows.append({"기준일자": d, "기준시": f"{h:02d}", "본부명": hq, "전력사용량": v * (2 if h == 19 and hq == "서울본부" else 1),
+                             "고객호수": 1})
+    act = pd.DataFrame({"date": ["2024-01-02", "2024-01-03"], "peak_mw": [80000, 81000], "peak_hour": [19, 11]})
+    ps = R.peak_shares(pd.DataFrame(rows), act)
+    assert len(ps) == 2
+    assert ps[list(R.ZONES)].sum(axis=1).to_numpy() == pytest.approx([1, 1])
+    assert ps.loc[0, "capital"] == pytest.approx(800 / 1400)     # 19시: 서울 두 배
+    assert ps.loc[1, "capital"] == pytest.approx(400 / 1000)
+    assert R.HQ["대전세종충남본부"] == "chungcheong" and R.HQ["경기북부본부"] == "capital"

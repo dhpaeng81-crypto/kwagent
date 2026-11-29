@@ -23,11 +23,12 @@ def test_parse_tables():
 
 def test_regions_weighted():
     r = kma.to_regions(kma.parse(TEXT))
-    assert set(r) == {"korea", "central", "honam", "yeongnam"}
+    assert set(r) == {"korea", "capital", "gangwon", "chungcheong", "honam", "yeongnam"}
     assert r["korea"]["temp"][0] == pytest.approx([0.1, 0.4, 0.5])
-    # 중부 2주 기온: 서울경기(3)·영서(2)·영동(1) 은 20/50/30, 충남(2)·충북(2) 은 20/40/40 → 비중 평균
-    c = r["central"]["temp"][1]
-    assert c == pytest.approx([0.2, (6 * 0.5 + 4 * 0.4) / 10, (6 * 0.3 + 4 * 0.4) / 10])
+    # 2주 기온: 서울경기 20/50/30, 영서(2)·영동(1) 20/50/30, 충남(2)·충북(2) 20/40/40
+    assert r["capital"]["temp"][1] == pytest.approx([0.2, 0.5, 0.3])
+    assert r["gangwon"]["temp"][1] == pytest.approx([0.2, 0.5, 0.3])
+    assert r["chungcheong"]["temp"][1] == pytest.approx([0.2, 0.4, 0.4])
     # 경상 2주 기온: 경북·경남 모두 20/40/40 → 그대로 (북한 '함경남북도'의 '경남'이 섞이면 안 됨)
     assert r["yeongnam"]["temp"][1] == pytest.approx([0.2, 0.4, 0.4])
     assert kma.classify("함경남북도") is None and kma.classify("평안남북도ㆍ황해도") is None
@@ -40,8 +41,8 @@ def test_regions_weighted():
 def test_save(tmp_path):
     from kwagent.store import Store
     s = Store(tmp_path / "s.sqlite")
-    n = kma.save(s, kma.parse(TEXT), ["korea", "central", "honam", "yeongnam"])
-    assert n == 4 * 2 * 4
+    n = kma.save(s, kma.parse(TEXT), ["korea", "capital", "gangwon", "chungcheong", "honam", "yeongnam"])
+    assert n == 6 * 2 * 4
     d = s.df("SELECT * FROM forecasts WHERE source='kma' AND region='honam' AND var='precip' AND lead=1")
     assert d.iloc[0]["start"] == "2026-11-30" and d.iloc[0]["p2"] == pytest.approx(0.5)
 
@@ -52,7 +53,7 @@ def test_compare_table(tmp_path):
     from kwagent.store import Store
     s = Store(tmp_path / "s.sqlite")
     parsed = kma.parse(TEXT)
-    kma.save(s, parsed, ["korea", "central"])
+    kma.save(s, parsed, ["korea", "capital"])
     assert kma_compare_parts(s) == {}                     # 이 사이트 전망이 없으면 표도 없음
     for lead, (start, _) in enumerate(parsed["weeks"], start=1):
         for var in ("temp", "precip"):

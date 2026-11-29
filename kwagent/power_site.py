@@ -75,6 +75,10 @@ def body(res: dict, store) -> str:
              "<tr><th class='l'>주</th><th>평균</th><th>가장 높은 날</th><th>평년 대비</th></tr>"
              + "".join(wk_rows) + "</table><p class='note'>평년 = 같은 요일·공휴일 조건에 평년 날씨를 넣은 값</p></div>")
     parts.append(f"<div class='dgrid d st'><div class='gcol'>{chart}</div><div class='gcol'>{weeks}</div></div>")
+    # 2-1) 권역별: 수도권·강원·충청·호남·경상(+제주), 수도권 vs 비수도권
+    reg = res.get("regional")
+    if reg:
+        parts.append(regional_html(res, reg))
     # 3) 날짜별
     rows = "".join(
         f"<tr class='{'we' if x['dow'] >= 5 or x['hol'] else ''}'><td class='l'>{x['label']}{' 휴일' if x['hol'] else ''}</td>"
@@ -128,6 +132,11 @@ def body(res: dict, store) -> str:
     parts.append(methods_block("power"))
     data = {"days": [{k: x[k] for k in ("date", "label", "lead", "q10", "q50", "q90", "normal")} for x in days],
             "recent": res.get("recent", [])}
+    if reg:
+        from .power_regional import CAP
+        zs = reg["zones"]
+        data["capital"] = [sum(zs[z][i]["q50"] for z in CAP) for i in range(len(days))]
+        data["noncap"] = [sum(zs[z][i]["q50"] for z in zs if z not in CAP) for i in range(len(days))]
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     parts.append(f'<script id="pdata" type="application/json">{blob}</script>'
                  '<script src="chart.umd.min.js"></script><script src="power.js"></script>')
@@ -140,6 +149,56 @@ table.mt.pw tr.we td{color:#9aa3ac}table.mt.pw td.warm{color:#c9473b;font-weight
 """
 
 
+def regional_html(res: dict, reg: dict) -> str:
+    from .power import ZONE_LABEL
+    from .power_regional import CAP, ZONES
+    from .site import _fold, _seg_card
+    days = res["days"]
+    zs = reg["zones"]
+    n = len(days)
+    spans = [("1주", 0, min(7, n)), ("2주", 7, min(14, n)), ("3~4주", 14, n)]
+
+    def avg(z, a, b):
+        v = [zs[z][i]["q50"] for i in range(a, b)]
+        return sum(v) / len(v) if v else float("nan")
+
+    def top(z, a, b):
+        return max((zs[z][i]["q50"] for i in range(a, b)), default=float("nan"))
+
+    rows = []
+    for z in ZONES:
+        sh = sum(zs[z][i]["share"] for i in range(min(7, n))) / max(min(7, n), 1)
+        rows.append(f"<tr><td class='l'>{ZONE_LABEL[z]}</td><td>{sh * 100:.1f}%</td>"
+                    + "".join(f"<td>{GW(avg(z, a, b))}</td>" for _, a, b in spans if b > a)
+                    + f"<td>{GW(top(z, 0, min(14, n)))}</td></tr>")
+    head = ("<tr><th class='l'>권역</th><th>몫</th>" + "".join(f"<th>{lb} 평균</th>" for lb, a, b in spans if b > a)
+            + "<th>2주 최고</th></tr>")
+    t_zone = (f"<table class='mt pw'>{head}{''.join(rows)}</table>"
+              "<p class='note'>GW · 전국 최대전력 시각의 권역별 몫 · 몫은 이번 주 평균(계절·요일·권역 날씨로 날마다 조금씩 바뀜)</p>")
+    cap = [sum(zs[z][i]["q50"] for z in CAP) for i in range(n)]
+    non = [sum(zs[z][i]["q50"] for z in zs if z not in CAP) for i in range(n)]
+    r2 = []
+    for lb, a, b in spans:
+        if b <= a:
+            continue
+        c, o = sum(cap[a:b]) / (b - a), sum(non[a:b]) / (b - a)
+        r2.append(f"<tr><td class='l'>{lb}</td><td>{GW(c)}</td><td>{GW(o)}</td><td>{c / (c + o) * 100:.1f}%</td></tr>")
+    t_cap = ("<div class='cbox m'><canvas id='p-cap' aria-label='수도권과 비수도권'></canvas></div>"
+             "<table class='mt pw'><tr><th class='l'>기간</th><th>수도권</th><th>비수도권</th><th>수도권 몫</th></tr>"
+             + "".join(r2) + "</table>")
+    sc = reg["meta"].get("scores", {})
+    srows = "".join(f"<tr><td class='l'>{ZONE_LABEL[z]}</td><td>{v['model_pp']:.2f}%p</td><td>{v['flat_pp']:.2f}%p</td></tr>"
+                    for z, v in sc.items() if v.get("model_pp") is not None)
+    how = (f"<p>한전 지역본부별 시간별 사용량(원격검침, {reg['meta']['data_end'][:4]}년까지 {reg['meta']['days']}일)에서 날마다 "
+           "'전국 최대전력 시각'의 권역 몫을 구해 학습했습니다. 몫 = 최근 1년 평균 × 계절·요일·권역 날씨에 따른 배율. "
+           "권역 실적은 1년에 한 번 공개되어, 새 파일이 나오면(매달 확인) 지난 추정을 채점하고 다시 학습합니다.</p>"
+           "<table class='mt'><tr><th class='l'>권역</th><th>몫 오차(모델)</th><th>몫 오차(고정 몫)</th></tr>"
+           f"{srows}</table><p class='note'>한 해씩 빼고 학습해 맞혀 본 평균 오차 · 낮을수록 정확</p>")
+    return ("<h3 class='sec'>권역별 수요 <span class='q'>· 추정치, 권역 몫 × 전국 예측</span></h3>"
+            + _seg_card([("zone", "권역별", "", t_zone), ("cap", "수도권 · 비수도권", "", t_cap)])
+            + _fold("권역별은 어떻게 나누나요", how))
+
+
 def to_excel(res: dict, path: Path) -> Path:
     df = pd.DataFrame([{"날짜": x["date"], "예보일(일 뒤)": x["lead"], "예측 최대전력(MW)": round(x["q50"]),
                         "범위 10%": round(x["q10"]), "범위 90%": round(x["q90"]), "평년 날씨일 때(MW)": round(x["normal"]),
@@ -147,6 +206,15 @@ def to_excel(res: dict, path: Path) -> Path:
                         "범위 보정": round(x["spread"], 3)} for x in res["days"]])
     with pd.ExcelWriter(path) as w:
         df.to_excel(w, sheet_name="전력수요 예측", index=False)
+        reg = res.get("regional")
+        if reg:
+            from .power import ZONE_LABEL
+            rows = []
+            for z, vs in reg["zones"].items():
+                for v in vs:
+                    rows.append({"날짜": v["date"], "권역": ZONE_LABEL[z], "몫(%)": round(v["share"] * 100, 2),
+                                 "예측(MW)": round(v["q50"]), "범위 10%": round(v["q10"]), "범위 90%": round(v["q90"])})
+            pd.DataFrame(rows).to_excel(w, sheet_name="권역별", index=False)
         pd.DataFrame([{"항목": k, "값": json.dumps(v, ensure_ascii=False) if isinstance(v, dict) else v}
                       for k, v in res["meta"].items() if k != "feats"]).to_excel(w, sheet_name="모델", index=False)
     return path

@@ -195,7 +195,7 @@ header .wrap{height:64px}
 .tiles{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 table.mgrid td{height:58px}
 }
-@media (max-width:640px){
+@media (max-width:640px){.rtabs{gap:4px;flex-wrap:nowrap}.rtabs button{flex:1 1 0;min-width:0;padding:6px 0;font-size:13.5px;white-space:nowrap}
 .wrap{padding:0 14px}
 header .wrap{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:4px;row-gap:2px}
 header a.brand{font-size:17px;white-space:nowrap;order:1}
@@ -277,7 +277,7 @@ AI 학습·자동 수집을 금지합니다. <a href="{root}terms.html">이용�
 
 
 def _region_tabs(regions) -> str:
-    """권역 고르기 버튼 (전국·중부·호남·경상). 고른 권역은 다른 화면에서도 유지(브라우저에 기억)."""
+    """권역 고르기 버튼 (전국·수도권·강원·충청·호남·경상). 고른 권역은 다른 화면에서도 유지(브라우저에 기억)."""
     regions = [r for r in REGION_ORDER if r in set(regions)] + [r for r in regions if r not in REGION_ORDER]
     if len(regions) < 2:
         return ""

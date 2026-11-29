@@ -36,8 +36,12 @@ log = logging.getLogger(__name__)
 EPSIS_PAGE = "https://epsis.kpx.or.kr/epsisnew/selectEkgeEpsMepChart.do?menuId=030100"
 EPSIS_AJAX = "https://epsis.kpx.or.kr/epsisnew/selectEkgeEpsMep.ajax"
 UA = "Mozilla/5.0 (X11; Linux x86_64) kwagent-power"
-# 권역별 전력 사용량 비중(한전 시·도별 판매량 기준 대략값): 중부(수도권·강원·충청)·호남·경상. 제주는 1% 미만이라 뺌
-ZONE_W = {"central": 0.59, "honam": 0.126, "yeongnam": 0.276}
+# 권역별 전력 비중: 한전 지역본부별 시간별 사용량에서 '전국 최대전력 시각'의 최근 1년(2024) 평균 몫. 제주(1.1%)는 날씨 가중에서 뺌
+ZONE_W = {"capital": 0.407, "gangwon": 0.030, "chungcheong": 0.165, "honam": 0.124, "yeongnam": 0.262}
+ZONE_LABEL = {"capital": "수도권", "gangwon": "강원권", "chungcheong": "충청권", "honam": "호남권", "yeongnam": "경상권",
+              "jeju": "제주"}
+# 옛 일별 예측(2026-11-29 이전)은 중부(central)=수도권+강원+충청 하나로만 있음
+LEGACY = {"central": ("capital", "gangwon", "chungcheong")}
 WX = ("temp", "tmax", "tmin", "cloud", "srad")
 # 전국 태양광 설비용량(GW, 연말 대략값) — 시장 밖 태양광 비중 추세의 대용값. 이후는 연 +2.5GW 로 늘림
 SOLAR_GW = {2009: 0.5, 2010: 0.65, 2011: 0.73, 2012: 1.0, 2013: 1.5, 2014: 2.4, 2015: 3.6, 2016: 4.5,
@@ -282,7 +286,7 @@ def train(cfg, store, actual: pd.DataFrame | None = None) -> dict:
                                       "cv_mape": scores[hl], "cv_mape_clim": cv_clim, "srad_mw": srad_mw,
                                       "n": meta["n"], "note": json.dumps({str(k): round(v, 3) for k, v in scores.items()})})
     store.commit()
-    log.info("전력 모델 학습: 반감기 %s년, 최근 2년 오차 %.2f%% (평년 날씨 %.2f%%)", hl or "없음", scores[hl], cv_clim)
+    log.info("전력 모델 학습: 반감기 %s, 최근 2년 오차 %.2f%% (평년 날씨 %.2f%%)", f"{hl:g}년" if hl else "없음", scores[hl], cv_clim)
     return meta
 
 
@@ -302,10 +306,25 @@ def _lead_bin(lead: int) -> str:
     return next(lb for a, b, lb in LEAD_BINS if a <= lead <= b)
 
 
+def zone_forecasts(store, issue: date) -> pd.DataFrame:
+    """권역별 일별 기상예측(최종 결합). 옛 발표의 '중부'는 수도권·강원·충청에 같은 값으로 나눠 씀."""
+    d = store.df("SELECT region, date, lead, var, q10, q50, q90, normal FROM daily_forecasts "
+                 "WHERE issue=? AND source='combined'", (str(issue),))
+    if d.empty:
+        return d
+    have = set(d["region"])
+    parts = [d[d["region"].isin(ZONE_W)]]
+    for old, zones in LEGACY.items():
+        if old in have:
+            for z in zones:
+                if z not in have:
+                    parts.append(d[d["region"] == old].assign(region=z))
+    return pd.concat(parts, ignore_index=True)
+
+
 def weather_forecast(store, issue: date) -> pd.DataFrame:
     """일별 예측(store.daily_forecasts, 최종 결합) → 전력 비중 가중 전국 날씨: 변수별 q10/q50/q90, 평년."""
-    d = store.df("SELECT region, date, lead, var, q10, q50, q90, normal FROM daily_forecasts "
-                 "WHERE issue=? AND source='combined' AND region IN ('central','honam','yeongnam')", (str(issue),))
+    d = zone_forecasts(store, issue)
     if d.empty:
         return d
     d["w"] = d["region"].map(ZONE_W)
@@ -411,6 +430,11 @@ def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None 
     recent = pk[pk.index > pd.Timestamp(issue) - pd.Timedelta(days=15)]
     res = {"issue": str(issue), "days": days, "meta": meta,
            "recent": [{"date": f"{k:%Y-%m-%d}", "actual": float(v)} for k, v in recent.items()]}
+    try:                                   # 권역별(수도권·강원·충청·호남·경상) 몫
+        from . import power_regional
+        power_regional.split(cfg, store, res)
+    except Exception as e:                 # noqa: BLE001
+        log.warning("권역별 나누기 실패: %s", e)
     out = cfg.path("reports") / "power"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"power_{issue}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -472,6 +496,10 @@ def run(agent, issue: date | None = None, retrain_days: int = 7) -> dict:
     _store(store)
     actual = update_actuals(cfg, offline=agent.offline)
     nv = verify(cfg, store, actual)
+    from . import power_regional
+    reg = power_regional.update(cfg, store, actual, offline=agent.offline)   # 한 달에 한 번 새 연도 파일 확인
+    if power_regional.load(cfg) is None:
+        power_regional.train(cfg, store, actual)
     pack = load_model(cfg)
     age = None
     if pack is not None:
@@ -485,7 +513,7 @@ def run(agent, issue: date | None = None, retrain_days: int = 7) -> dict:
             forecast(cfg, store, date.fromisoformat(d), actual)
         nv += verify(cfg, store, actual)
     res = forecast(cfg, store, issue, actual)
-    return {"verified": nv, "issue": res and res["issue"], "days": res and len(res["days"]),
+    return {"verified": nv, "regional": reg, "issue": res and res["issue"], "days": res and len(res["days"]),
             "model": load_model(cfg)["meta"]}
 
 

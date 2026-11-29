@@ -56,4 +56,25 @@
     },
     plugins: [zone],
   });
+  // 수도권 vs 비수도권
+  const cc = document.getElementById("p-cap");
+  if (cc && D.capital) {
+    const L = D.days.map((x) => lab(x.date));
+    const mk = (o) => { let chart = null; const draw = () => { if (chart || !cc.offsetParent) return;
+      chart = new Chart(cc, o); }; return draw; };
+    const draw = mk({ type: "line", data: { labels: L, datasets: [
+        { label: "수도권", data: D.capital.map((v) => v / 1000), borderColor: "#c9473b", backgroundColor: "#c9473b", borderWidth: 2, pointRadius: 1.5 },
+        { label: "비수도권", data: D.noncap.map((v) => v / 1000), borderColor: "#2f6fdb", backgroundColor: "#2f6fdb", borderWidth: 2, pointRadius: 1.5 } ] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+        scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: narrow ? 6 : 10 } },
+                  y: { title: { display: !narrow, text: "GW" }, grid: { color: "#eef0f3" } } },
+        plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: { backgroundColor: "rgba(24,30,38,.94)", padding: 10, callbacks: {
+            label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw.toFixed(1)} GW`,
+            footer: (it) => { const a = it[0] && D.capital[it[0].dataIndex], b = it[0] && D.noncap[it[0].dataIndex];
+              return a ? `수도권 몫 ${(a / (a + b) * 100).toFixed(1)}%` : ""; } } } } } });
+    // 탭이 숨겨진 채로 그리면 크기가 0 → 탭을 눌러 보일 때 그림
+    document.querySelectorAll(".seg button[data-k=cap]").forEach((b) => b.addEventListener("click", () => setTimeout(draw, 0)));
+    draw();
+  }
 })();
