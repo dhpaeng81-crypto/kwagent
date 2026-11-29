@@ -48,7 +48,7 @@
         legend: { labels: { filter: (it) => it.text !== "10%" && it.text !== "범위", boxWidth: 12, font: { size: 11 } } },
         tooltip: { backgroundColor: "rgba(24,30,38,.94)", padding: 10, filter: (it) => it.dataset.label !== "10%" && it.dataset.label !== "범위",
           callbacks: {
-            title: (it) => { const d = dates[it[0].dataIndex], x = byDate[d]; return x ? `${x.label} · ${x.lead}일 뒤` : lab(d) + " (실제)"; },
+            title: (it) => { const d = dates[it[0].dataIndex], x = byDate[d]; return x ? `${x.label} · ${x.lead ? x.lead + "일 뒤" : "오늘(어제 발표 예측)"}` : lab(d) + " (실제)"; },
             label: (ctx) => ctx.raw == null ? null : ` ${ctx.dataset.label}: ${ctx.raw.toFixed(1)} GW`,
             footer: (it) => { const x = byDate[dates[it[0].dataIndex]]; return x ? `범위 ${(x.q10 / 1000).toFixed(1)}~${(x.q90 / 1000).toFixed(1)} GW` : ""; },
           } },
@@ -59,7 +59,7 @@
   // 수도권 vs 비수도권
   const cc = document.getElementById("p-cap");
   if (cc && D.capital) {
-    const L = D.days.map((x) => lab(x.date));
+    const L = D.days.filter((x) => x.lead >= 1).map((x) => lab(x.date));   // 권역은 내일부터
     const mk = (o) => { let chart = null; const draw = () => { if (chart || !cc.offsetParent) return;
       chart = new Chart(cc, o); }; return draw; };
     const draw = mk({ type: "line", data: { labels: L, datasets: [

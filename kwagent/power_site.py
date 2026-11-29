@@ -34,7 +34,8 @@ def body(res: dict, store) -> str:
     days = res["days"]
     meta = res["meta"]
     y, m, d = issue.split("-")
-    near = [x for x in days if x["lead"] <= 14]
+    today = res.get("today")
+    near = ([today] if today else []) + [x for x in days if x["lead"] <= 14]
     far = [x for x in days if x["lead"] > 14]
     what = ("전국 하루 평균 전력수요(전력거래소 5분 실적의 평균)" if avg else "전국 일 최대전력(전력거래소 기준)")
     parts = [f"<div class='phead'><div><h1>{L} 예측</h1><p class='meta'>{int(m)}월 {int(d)}일 발표 · 내일부터 {len(days)}일 · "
@@ -86,10 +87,12 @@ def body(res: dict, store) -> str:
         parts.append(regional_html(res, reg))
     # 3) 날짜별
     rows = "".join(
-        f"<tr class='{'we' if x['dow'] >= 5 or x['hol'] else ''}'><td class='l'>{x['label']}{' 휴일' if x['hol'] else ''}</td>"
+        f"<tr class='{'we' if x['dow'] >= 5 or x['hol'] else ''}{' td' if x.get('today') else ''}'><td class='l'>{x['label']}"
+        f"{' <span class=tg>오늘</span>' if x.get('today') else ''}{' 휴일' if x['hol'] else ''}</td>"
         f"<td><b>{GW(x['q50'])}</b></td><td>{GW(x['q10'])}~{GW(x['q90'])}</td><td>{GW(x['normal'])}</td>"
         f"<td>{_pct(x['q50'], x['normal']):+.1f}%</td></tr>" for x in near)
-    parts.append("<h3 class='sec'>날짜별 <span class='q'>· 1~14일, GW</span></h3>"
+    parts.append("<h3 class='sec'>날짜별 <span class='q'>· " + ("오늘(어제 발표한 예측)과 " if today else "")
+                 + "1~14일, GW</span></h3>"
                  "<div class='card tbl'><table class='mt pw'><tr><th class='l'>날짜</th><th>예측</th><th>범위(10~90%)</th>"
                  f"<th>평년</th><th>평년 대비</th></tr>{rows}</table></div>")
     # 4) 스스로 고치기: 모델 기록 + 채점
@@ -135,7 +138,8 @@ def body(res: dict, store) -> str:
                  f"{ver}</div><div class='gcol'><h3 class='sec'>모델 상태 <span class='q'>· {meta['trained']} 학습, 자료 {meta['data_end']}까지</span></h3>"
                  f"<div class='card'>{model_html}</div></div></div>")
     parts.append(methods_block("power_avg" if avg else "power"))
-    data = {"days": [{k: x[k] for k in ("date", "label", "lead", "q10", "q50", "q90", "normal")} for x in days],
+    data = {"days": [{k: x[k] for k in ("date", "label", "lead", "q10", "q50", "q90", "normal")}
+                     for x in ([today] if today else []) + days],
             "recent": res.get("recent", [])}
     if reg:
         from .power_regional import CAP

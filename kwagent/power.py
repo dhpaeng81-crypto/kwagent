@@ -504,6 +504,16 @@ def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None 
     recent = pk[pk.index > pd.Timestamp(issue) - pd.Timedelta(days=15)]
     res = {"issue": str(issue), "kind": kind, "days": days, "meta": meta,
            "recent": [{"date": f"{k:%Y-%m-%d}", "actual": float(v)} for k, v in recent.items()]}
+    # 오늘: 이 예측은 내일부터라서, 어제(또는 그 전) 발표에서 오늘을 맞힌 값을 함께 보여 줌(실적은 내일 들어옴)
+    t = store.df(f"SELECT * FROM {_p(kind)}_forecasts WHERE date=? AND issue<? ORDER BY issue DESC LIMIT 1",
+                 (str(issue), str(issue)))
+    if len(t):
+        r0 = t.iloc[0].to_dict()
+        dd = pd.Timestamp(issue)
+        c0 = calendar_feats([issue])
+        res["today"] = {k: r0[k] for k in ("date", "lead", "q10", "q50", "q90", "normal", "issue")} | {
+            "label": f"{dd.month}.{dd.day}({WEEKDAY[dd.dayofweek]})", "hol": bool(c0["hol"].iloc[0]),
+            "dow": int(c0["dow"].iloc[0]), "today": True, "lead": 0, "from_lead": int(r0["lead"])}
     try:                                   # 권역별(수도권·강원·충청·호남·경상) 몫
         from . import power_regional
         power_regional.split(cfg, store, res, mode=kind)
