@@ -402,6 +402,8 @@ def forecast_body(result: dict, img_prefix: str) -> str:
     _, mo, dd = issue.split("-")
     parts = [f"<div class='phead'><div><h1>1개월 전망</h1><p class='meta'>{int(mo)}월 {int(dd)}일 발표 · "
              f"{span} (4주)</p></div><a class='btn ghost' href='{root}forecast_{issue}.xlsx' download>엑셀</a></div>"]
+    if result.get("regions_note"):
+        parts.append(f"<p class='note'>{html.escape(result['regions_note'])}</p>")
     parts.append(_region_tabs(regions))
     narr = _split_narrative(result.get("narrative") or "", regions)
     for region in regions:
