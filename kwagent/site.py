@@ -37,7 +37,13 @@ CSS = """
 color:var(--ink);background:var(--bg);line-height:1.6}
 header{background:var(--card);border-bottom:1px solid var(--line)}
 .wrap{max-width:980px;margin:0 auto;padding:0 20px}
-header .wrap{display:flex;align-items:center;height:60px;gap:8px}header nav{margin-left:auto}
+header .wrap{display:flex;align-items:center;height:60px;gap:8px}
+.cats{margin-left:auto;display:flex;gap:4px;background:#eef1f5;border-radius:999px;padding:3px}
+.cats a{padding:6px 16px;border-radius:999px;color:var(--quiet);text-decoration:none;font-size:14.5px;font-weight:600}
+.cats a.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(20,30,50,.12)}
+.subnav{background:var(--card);border-bottom:1px solid var(--line)}.subnav nav{display:flex;gap:4px;overflow-x:auto;white-space:nowrap}
+.subnav a{margin:0;padding:10px 12px;color:var(--quiet);text-decoration:none;font-size:14px;border-bottom:2px solid transparent}
+.subnav a.on{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
 .rf{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;color:var(--accent);background:var(--card);
 border:1px solid var(--line);border-radius:999px;padding:5px 11px 5px 9px;cursor:pointer;margin-left:10px}
 .rf:hover{border-color:var(--accent)}.rf.spin svg{animation:kwspin .6s linear infinite}
@@ -50,7 +56,7 @@ max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2)}
 #kwToast button{font:inherit;margin-left:0;flex:none;background:#fff;color:var(--accent);border:0;border-radius:8px;padding:4px 10px;
 font-weight:600;cursor:pointer}
 header a.brand{font-weight:700;font-size:18px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:8px}
-nav a{margin-left:18px;color:var(--quiet);text-decoration:none;font-size:14px}nav a.on{color:var(--accent);font-weight:600}
+
 h1{font-size:26px;margin:28px 0 4px}h2{font-size:20px;margin:32px 0 10px}h3{font-size:16px;margin:22px 0 8px}
 .sub{color:var(--quiet);font-size:14px;margin:0 0 18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:14px 0}
@@ -197,11 +203,10 @@ table.mgrid td{height:58px}
 }
 @media (max-width:640px){.rtabs{gap:4px;flex-wrap:nowrap}.rtabs button{flex:1 1 0;min-width:0;padding:6px 0;font-size:13.5px;white-space:nowrap}
 .wrap{padding:0 14px}
-header .wrap{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:4px;row-gap:2px}
-header a.brand{font-size:17px;white-space:nowrap;order:1}
-.rf{order:2;margin-left:auto}header nav{order:3;margin-left:0}
-nav{width:100%;display:flex;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
-nav a{margin:0 16px 0 0;padding:6px 0;font-size:14.5px}nav a.on{border-bottom:2px solid var(--accent)}
+header .wrap{height:56px;gap:6px}
+header a.brand{font-size:15.5px;white-space:nowrap;gap:6px}header a.brand img{width:24px;height:24px}
+.cats a{padding:5px 11px;font-size:13.5px}.rf span{display:none}.rf{padding:6px 8px}
+.subnav a{padding:9px 10px;font-size:14px}.subnav nav{-webkit-overflow-scrolling:touch}
 h1{font-size:22px;margin-top:20px}.sub{font-size:13px}
 .card{padding:12px 8px}.card.tbl{padding:4px 4px}
 th,td{padding:7px 3px;font-size:13px}th{font-size:12px}
@@ -236,11 +241,12 @@ ICON_HEAD = ('<link rel="icon" href="{root}favicon.svg" type="image/svg+xml">'
              '<meta name="theme-color" content="#1f6fd1">'
              '<meta name="apple-mobile-web-app-capable" content="yes">'
              '<meta name="mobile-web-app-capable" content="yes">'
-             '<meta name="apple-mobile-web-app-title" content="기상전망">'
+             '<meta name="apple-mobile-web-app-title" content="기상·전력">'
              '<meta name="apple-mobile-web-app-status-bar-style" content="default">')
+APP_NAME = "기상·전력 인사이트"
 MANIFEST = {
-    "name": "한국 기상전망", "short_name": "기상전망", "lang": "ko",
-    "description": "4주 일별 예측과 1개월 기상전망",
+    "name": APP_NAME, "short_name": "기상·전력", "lang": "ko",
+    "description": "한국 4주 일별·1개월 기상전망과 전력수요 예측",
     "start_url": "./index.html", "scope": "./", "display": "standalone",
     "background_color": "#fafbfc", "theme_color": "#1f6fd1",
     "icons": [
@@ -255,22 +261,32 @@ MANIFEST = {
 _BUILT: str | None = None     # 이번 사이트 생성 시각 (version.json 과 같은 값 → 새로고침 버튼이 비교)
 
 
+# 큰 묶음 두 개(2026-11-29 사용자 요청): 기상 · 전력수요. 묶음마다 아래 줄에 세부 탭
+CATEGORIES = (
+    ("weather", "기상", "index.html", (("daily", "index.html", "4주 일별"), ("month", "month.html", "1개월 전망"),
+                                      ("archive", "archive.html", "지난 전망"), ("verify", "verification.html", "정확도"))),
+    ("power", "전력수요", "power.html", (("power", "power.html", "최대전력"), ("power_avg", "power_avg.html", "일평균"))),
+)
+
+
 def _page(title: str, body: str, active: str, root: str = "") -> str:
     built = _BUILT or f"{datetime.now():%Y-%m-%d %H:%M}"
-    nav = "".join(f'<a href="{root}{href}" class="{"on" if key == active else ""}">{name}</a>'
-                  for key, href, name in (("daily", "index.html", "4주 일별"),
-                                          ("month", "month.html", "1개월 전망"),
-                                          ("power", "power.html", "전력수요"),
-                                          ("archive", "archive.html", "지난 전망"),
-                                          ("verify", "verification.html", "정확도")))
+    cat = next((c for c in CATEGORIES if any(k == active for k, _, _ in c[3])), None)
+    cats = "".join(f'<a href="{root}{href}" class="{"on" if cat and key == cat[0] else ""}">{name}</a>'
+                   for key, name, href, _ in CATEGORIES)
+    sub = ""
+    if cat:
+        sub = ('<div class="subnav"><nav class="wrap">' + "".join(
+            f'<a href="{root}{href}" class="{"on" if key == active else ""}">{name}</a>' for key, href, name in cat[3])
+            + "</nav></div>")
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>{FONT}
 {ICON_HEAD.format(root=root)}{rights.HEAD_META}
 <meta name="kw-built" content="{built}">
 <style>{CSS}</style></head><body><header><div class="wrap"><a class="brand" href="{root}index.html">
-<img src="{root}favicon.svg" alt="" width="26" height="26">한국 기상전망</a><nav>{nav}</nav>
+<img src="{root}favicon.svg" alt="" width="28" height="28">{APP_NAME}</a><div class="cats">{cats}</div>
 <button type="button" class="rf" data-root="{root}" aria-label="새 자료 확인" title="새 자료 확인 · {built} 갱신"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>새로고침</span></button>
-</div></header><main class="wrap">{body}</main>{REGION_JS}{REFRESH_JS}
+</div></header>{sub}<main class="wrap">{body}</main>{REGION_JS}{REFRESH_JS}
 <footer class="wrap"><p class="cr">{rights.COPYRIGHT}. All rights reserved. 무단 전재·재배포·상업적 이용과
 AI 학습·자동 수집을 금지합니다. <a href="{root}terms.html">이용약관</a></p>
 <p>{rights.SOURCES} 평년은 1991~2020 · 갱신 {built} ·
@@ -1063,20 +1079,24 @@ def build(cfg, store, out: str | Path | None = None) -> str:
     else:
         body = "<h1>일별 예측</h1><div class='card'>아직 일별 예측이 없습니다. 매일 아침 6시 40분에 만들어집니다.</div>"
     ndays = max((len(rd["days"]) for rd in latest["regions"].values()), default=14) if dailies else 14
-    page = _page(f"{'4주' if ndays > 14 else '2주'} 일별 예측 · 한국 기상전망", body, "daily")
+    page = _page(f"{'4주' if ndays > 14 else '2주'} 일별 예측 · {APP_NAME}", body, "daily")
     for name in ("index.html", "daily.html"):          # 기본 화면 = 2주 일별 (daily.html 은 옛 주소)
         (site / name).write_text(page, encoding="utf-8")
-    # 전력수요 (최신 1개)
+    # 전력수요: 최대전력(power.html)·일평균(power_avg.html), 최신 1개씩
     from . import power as _pw, power_site
-    pres = _pw.latest(cfg)
-    if pres:
-        (site / "power.html").write_text(_page("전력수요 예측 · 한국 기상전망", power_site.body(pres, store), "power"),
-                                         encoding="utf-8")
-        power_site.to_excel(pres, site / f"power_{pres['issue']}.xlsx")
-        rights.stamp_xlsx(site / f"power_{pres['issue']}.xlsx")
-    else:
-        (site / "power.html").write_text(_page("전력수요 예측", "<h1>전력수요 예측</h1><div class='card'>아직 예측이 없습니다.</div>",
-                                               "power"), encoding="utf-8")
+    for kind, page_name, key in (("peak", "power.html", "power"), ("avg", "power_avg.html", "power_avg")):
+        label = _pw.KINDS[kind]["label"]
+        pres = _pw.latest(cfg, kind)
+        if pres:
+            pres.setdefault("kind", kind)
+            (site / page_name).write_text(_page(f"{label} 예측 · {APP_NAME}", power_site.body(pres, store), key),
+                                          encoding="utf-8")
+            xl = site / f"{_pw._p(kind)}_{pres['issue']}.xlsx"
+            power_site.to_excel(pres, xl)
+            rights.stamp_xlsx(xl)
+        else:
+            (site / page_name).write_text(_page(f"{label} 예측", f"<h1>{label} 예측</h1><div class='card'>아직 예측이 없습니다. "
+                                                "과거 실적을 받는 중이면 다음 실행부터 나옵니다.</div>", key), encoding="utf-8")
     # 홈 화면 추가용 아이콘·매니페스트
     for name in ICON_FILES:
         shutil.copy2(STATIC / name, site / name)

@@ -126,7 +126,9 @@ def main(argv=None):
         from . import power
         agent = Agent(cfg, offline=a.offline)
         if a.train:
-            print(json.dumps(power.train(cfg, agent.store), ensure_ascii=False, default=str))
+            for kind in power.KINDS:
+                if not power.load_actual(cfg, kind).empty:
+                    print(json.dumps(power.train(cfg, agent.store, kind=kind), ensure_ascii=False, default=str))
         print(json.dumps(power.run(agent, a.issue), ensure_ascii=False, default=str))
         return
     if a.command == "kma":        # 기상청 1개월전망 수집(벤치마크)

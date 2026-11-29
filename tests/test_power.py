@@ -81,3 +81,22 @@ def test_regional_split(tmp_path):
     assert ps.loc[0, "capital"] == pytest.approx(800 / 1400)     # 19시: 서울 두 배
     assert ps.loc[1, "capital"] == pytest.approx(400 / 1000)
     assert R.HQ["대전세종충남본부"] == "chungcheong" and R.HQ["경기북부본부"] == "capital"
+
+
+def test_avg_kind(tmp_path):
+    """일평균: 실적 파일 읽기(avg_mw → 대상 값), 표 이름 분리, 화면 제목."""
+    from kwagent import power_site
+    from kwagent.config import load_config
+    cfg = load_config(None)
+    s = P._store(Store(tmp_path / "s.sqlite"), "avg")
+    assert P.correction(s, 1, kind="avg") == (1.0, 1.0, 0)
+    tabs = {r[0] for r in s.con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"power_avg_forecasts", "power_avg_verification", "power_avg_model_log"} <= tabs
+    days = [{"date": f"2026-12-{d:02d}", "label": f"12.{d}(월)", "lead": d, "q10": 60000, "q50": 62000, "q90": 64000,
+             "normal": 61000, "bias": 1.0, "spread": 1.0, "dow": 1, "hol": False, "nver": 0} for d in range(1, 15)]
+    meta = {"trained": "2026-11-29 07:00", "data_end": "2026-11-28", "half_life": 0.0, "scores": {"0.0": 2.0},
+            "cv_mape": 2.0, "cv_mape_clim": 4.0, "srad_mw": -300.0}
+    html = power_site.body({"issue": "2026-11-29", "kind": "avg", "days": days, "meta": meta, "recent": []}, s)
+    assert "일평균 전력수요 예측" in html and "power_avg_2026-11-29.xlsx" in html
+    f = tmp_path / "data" / "power"
+    assert P.KINDS["avg"]["file"] == "epsis_avg.csv" and cfg is not None

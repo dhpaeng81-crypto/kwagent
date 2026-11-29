@@ -17,7 +17,7 @@ const outs = [['apple-touch-icon.png', 180, 0, 1], ['icon-192.png', 192, 96, 1],
     await p.setViewportSize({ width: 760, height: 300 });
     const img = n => 'data:image/png;base64,' + fs.readFileSync(dir + '/' + n).toString('base64');
     await p.setContent(`<body style="margin:0;padding:30px;background:linear-gradient(#3b2f63,#0f172a);display:flex;gap:40px;align-items:center;font-family:sans-serif;color:#fff">
-      <div style="text-align:center"><img src="${img('apple-touch-icon.png')}" style="width:120px;border-radius:27px"><div>기상전망</div></div>
+      <div style="text-align:center"><img src="${img('apple-touch-icon.png')}" style="width:120px;border-radius:27px"><div>기상·전력</div></div>
       <div style="text-align:center"><img src="${img('icon-maskable-512.png')}" style="width:120px;border-radius:50%"><div>안드로이드(원형)</div></div>
       <div style="text-align:center"><img src="${img('apple-touch-icon.png')}" style="width:60px;border-radius:13px"><div>작게</div></div>
       <div style="text-align:center"><img src="${img('favicon-32.png')}" style="width:32px"><div>탭 아이콘</div></div></body>`);

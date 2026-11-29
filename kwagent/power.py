@@ -53,23 +53,43 @@ FEATS = ["temp", "tmax", "tmin", "cloud", "srad", "srad_x", "t_3d", "dow", "hol"
 WEEKDAY = "월화수목금토일"
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS power_forecasts(
+CREATE TABLE IF NOT EXISTS {p}_forecasts(
   issue TEXT, date TEXT, lead INT, q10 REAL, q50 REAL, q90 REAL, med_raw REAL, normal REAL,
   bias REAL, spread REAL, base REAL, model TEXT,
   PRIMARY KEY(issue, date));
-CREATE TABLE IF NOT EXISTS power_verification(
+CREATE TABLE IF NOT EXISTS {p}_verification(
   issue TEXT, date TEXT, lead INT, actual REAL, q50 REAL, med_raw REAL, q10 REAL, q90 REAL,
   err_pct REAL, abs_pct REAL, in_band INT, perfect REAL, model_pct REAL, normal_abs_pct REAL,
   PRIMARY KEY(issue, date));
-CREATE TABLE IF NOT EXISTS power_model_log(
+CREATE TABLE IF NOT EXISTS {p}_model_log(
   trained TEXT PRIMARY KEY, data_end TEXT, half_life REAL, cv_mape REAL, cv_mape_clim REAL,
   srad_mw REAL, n INT, note TEXT);
 """
 
 
-def _store(store):
-    store.con.executescript(SCHEMA)
+# 예측 대상: 일 최대전력(peak, 2006~) · 일평균 전력수요(avg, EPSIS 5분 실적의 하루 평균, 2016-06~)
+KINDS = {"peak": {"prefix": "power", "label": "최대전력", "file": "epsis_daily.csv", "col": "peak_mw"},
+         "avg": {"prefix": "power_avg", "label": "일평균 전력수요", "file": "epsis_avg.csv", "col": "avg_mw"}}
+
+
+def _p(kind: str) -> str:
+    return KINDS[kind]["prefix"]
+
+
+def _store(store, kind: str = "peak"):
+    store.con.executescript(SCHEMA.format(p=_p(kind)))
     return store
+
+
+def load_actual(cfg, kind: str = "peak") -> pd.DataFrame:
+    """실적 → date, peak_mw(= 예측 대상 값; 일평균이면 일평균 MW)."""
+    f = actuals_path(cfg).parent / KINDS[kind]["file"]
+    if not f.exists():
+        return pd.DataFrame(columns=["date", "peak_mw"])
+    d = pd.read_csv(f)
+    if kind != "peak":
+        d = d.rename(columns={KINDS[kind]["col"]: "peak_mw"})
+    return d
 
 
 # ---------------------------------------------------------------- 실적 수집 (EPSIS)
@@ -132,6 +152,57 @@ def update_actuals(cfg, offline: bool = False) -> pd.DataFrame:
     df = pd.concat([old, new]).drop_duplicates("date", keep="last").sort_values("date")
     df.to_csv(path, index=False)
     log.info("EPSIS 실적 %d일 (마지막 %s, 이번에 %d일 받음)", len(df), df["date"].max(), len(new))
+    return df
+
+
+EPSIS_REAL_PAGE = "https://epsis.kpx.or.kr/epsisnew/selectEkgeEpsMepRealChart.do?menuId=030300"
+EPSIS_REAL_AJAX = "https://epsis.kpx.or.kr/epsisnew/selectEkgeEpsMepRealGridAjax.ajax"
+_REAL = re.compile(r'c2 = textFormmat\("([0-9.]+)"')
+
+
+def fetch_avg_day(session, d: date) -> dict | None:
+    """EPSIS 실시간 전력수급(5분 간격 현재부하) 하루치 → 일평균·최소·최대. 2016-06 무렵부터 있음."""
+    r = session.post(EPSIS_REAL_AJAX, data={"beginDate": f"{d:%Y%m%d}", "endDate": f"{d:%Y%m%d}", "editYn": "N"},
+                     timeout=60)
+    v = [float(x) for x in _REAL.findall(r.text) if float(x) > 0]
+    if len(v) < 200:                 # 하루 288개 중 대부분이 있어야 평균으로 씀
+        return None
+    return {"date": f"{d}", "avg_mw": round(sum(v) / len(v), 1), "min_mw": min(v), "max_mw": max(v), "n": len(v)}
+
+
+def update_avg(cfg, offline: bool = False, max_days: int = 400) -> pd.DataFrame:
+    """data/power/epsis_avg.csv 를 어제까지 이어 받음(최근 7일은 다시 받음)."""
+    import requests
+    path = actuals_path(cfg).parent / KINDS["avg"]["file"]
+    old = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["date", "avg_mw", "min_mw", "max_mw", "n"])
+    if offline:
+        return old
+    end = today_kst() - timedelta(days=1)
+    start = date(2016, 6, 1) if old.empty else date.fromisoformat(old["date"].max()) - timedelta(days=7)
+    start = max(start, end - timedelta(days=max_days))
+    s = requests.Session()
+    s.headers["User-Agent"] = UA
+    try:
+        s.get(EPSIS_REAL_PAGE, timeout=60)
+    except Exception as e:      # noqa: BLE001
+        log.warning("EPSIS 실시간 페이지 접속 실패: %s", e)
+        return old
+    rows, d = [], start
+    while d <= end:
+        for k in range(3):
+            try:
+                x = fetch_avg_day(s, d)
+                if x:
+                    rows.append(x)
+                break
+            except Exception as e:      # noqa: BLE001
+                log.warning("EPSIS 일평균 %s 재시도 %d: %s", d, k + 1, e)
+                time.sleep(3)
+        time.sleep(0.4)
+        d += timedelta(days=1)
+    df = pd.concat([old, pd.DataFrame(rows)]).drop_duplicates("date", keep="last").sort_values("date")
+    df.to_csv(path, index=False)
+    log.info("EPSIS 일평균 %d일 (마지막 %s, 이번에 %d일)", len(df), df["date"].max() if len(df) else "-", len(rows))
     return df
 
 
@@ -239,11 +310,11 @@ def obs_climatology(wx: pd.DataFrame) -> pd.DataFrame:
     return c
 
 
-def train(cfg, store, actual: pd.DataFrame | None = None) -> dict:
+def train(cfg, store, actual: pd.DataFrame | None = None, kind: str = "peak") -> dict:
     """반감기 고르기(최근 2년 시험) → 전체 재학습 → 잔차 분포(범위용) 저장 → 기록."""
     import joblib
-    _store(store)
-    actual = actual if actual is not None else pd.read_csv(actuals_path(cfg))
+    _store(store, kind)
+    actual = actual if actual is not None else load_actual(cfg, kind)
     df = training_frame(cfg, actual)
     end = df.index.max()
     split = end - pd.Timedelta(days=730)
@@ -277,22 +348,22 @@ def train(cfg, store, actual: pd.DataFrame | None = None) -> dict:
     else:
         full = _model().fit(df[FEATS], df["ratio"], sample_weight=_weights(df.index, end, hl))
         srad_mw = float("nan")
-    path = cfg.path("models") / "power.joblib"
-    meta = {"trained": f"{datetime.now():%Y-%m-%d %H:%M}", "data_end": f"{end:%Y-%m-%d}", "half_life": hl,
+    path = cfg.path("models") / f"{_p(kind)}.joblib"
+    meta = {"kind": kind, "trained": f"{datetime.now():%Y-%m-%d %H:%M}", "data_end": f"{end:%Y-%m-%d}", "half_life": hl,
             "scores": scores, "cv_mape": scores[hl], "cv_mape_clim": cv_clim, "srad_mw": srad_mw,
             "n": int(len(df)), "feats": FEATS}
     joblib.dump({"model": full, "resid": season, "meta": meta}, path)
-    store._upsert("power_model_log", {"trained": meta["trained"], "data_end": meta["data_end"], "half_life": hl,
+    store._upsert(f"{_p(kind)}_model_log", {"trained": meta["trained"], "data_end": meta["data_end"], "half_life": hl,
                                       "cv_mape": scores[hl], "cv_mape_clim": cv_clim, "srad_mw": srad_mw,
                                       "n": meta["n"], "note": json.dumps({str(k): round(v, 3) for k, v in scores.items()})})
     store.commit()
-    log.info("전력 모델 학습: 반감기 %s, 최근 2년 오차 %.2f%% (평년 날씨 %.2f%%)", f"{hl:g}년" if hl else "없음", scores[hl], cv_clim)
+    log.info("전력(%s) 모델 학습: 반감기 %s, 최근 2년 오차 %.2f%% (평년 날씨 %.2f%%)", kind, f"{hl:g}년" if hl else "없음", scores[hl], cv_clim)
     return meta
 
 
-def load_model(cfg):
+def load_model(cfg, kind: str = "peak"):
     import joblib
-    p = cfg.path("models") / "power.joblib"
+    p = cfg.path("models") / f"{_p(kind)}.joblib"
     return joblib.load(p) if p.exists() else None
 
 
@@ -357,10 +428,12 @@ def _scenarios(wf: pd.DataFrame, n: int = 300, seed: int = 0) -> dict[str, np.nd
     return out
 
 
-def correction(store, lead: int, window: int = 60, min_bias: int = 10, min_spread: int = 15) -> tuple[float, float, int]:
+def correction(store, lead: int, window: int = 60, min_bias: int = 10, min_spread: int = 15,
+               kind: str = "peak") -> tuple[float, float, int]:
     """같은 예보일 구간의 최근 채점으로 (치우침 배율, 범위 배율, 건수)."""
     a, b, _ = next(x for x in LEAD_BINS if x[0] <= lead <= x[1])
-    v = store.df("SELECT actual, med_raw, q10, q50, q90 FROM power_verification WHERE lead BETWEEN ? AND ? "
+    _store(store, kind)
+    v = store.df(f"SELECT actual, med_raw, q10, q50, q90 FROM {_p(kind)}_verification WHERE lead BETWEEN ? AND ? "
                  "ORDER BY date DESC LIMIT ?", (a, b, window))
     bias, spread = 1.0, 1.0
     if len(v) >= min_bias:
@@ -372,9 +445,10 @@ def correction(store, lead: int, window: int = 60, min_bias: int = 10, min_sprea
     return bias, spread, len(v)
 
 
-def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None = None) -> dict | None:
-    _store(store)
-    pack = load_model(cfg)
+def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None = None,
+             kind: str = "peak") -> dict | None:
+    _store(store, kind)
+    pack = load_model(cfg, kind)
     if pack is None:
         log.warning("전력 모델이 없습니다 — kwagent power --train 먼저")
         return None
@@ -383,7 +457,7 @@ def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None 
     if wf.empty:
         log.warning("%s 일별 기상예측이 없어 전력 예측을 건너뜀", issue)
         return None
-    actual = actual if actual is not None else pd.read_csv(actuals_path(cfg))
+    actual = actual if actual is not None else load_actual(cfg, kind)
     pk = actual.assign(date=pd.to_datetime(actual["date"])).set_index("date")["peak_mw"]
     m, resid, meta = pack["model"], pack["resid"], pack["meta"]
     rng = np.random.default_rng(1)
@@ -408,7 +482,7 @@ def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None 
         rs = resid[_season(pd.Timestamp(d).month)]
         sim = ratio * rng.choice(rs, size=n) * base[d]
         med_raw = float(np.median(ratio) * base[d])
-        bias, spread, nv = correction(store, lead)
+        bias, spread, nv = correction(store, lead, kind=kind)
         q50 = float(np.median(sim)) * bias
         q10 = q50 - (float(np.median(sim)) - float(np.quantile(sim, 0.1))) * bias * spread
         q90 = q50 + (float(np.quantile(sim, 0.9)) - float(np.median(sim))) * bias * spread
@@ -422,38 +496,38 @@ def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None 
         normal = float(m.predict(Xn[FEATS])[0] * base[d])
         row = {"issue": str(issue), "date": d, "lead": lead, "q10": q10, "q50": q50, "q90": q90, "med_raw": med_raw,
                "normal": normal, "bias": bias, "spread": spread, "base": float(base[d]), "model": meta["trained"]}
-        store._upsert("power_forecasts", row)
+        store._upsert(f"{_p(kind)}_forecasts", row)
         dd = pd.Timestamp(d)
         days.append({**row, "label": f"{dd.month}.{dd.day}({WEEKDAY[dd.dayofweek]})",
                      "hol": bool(cal.loc[dd, "hol"]), "dow": int(cal.loc[dd, "dow"]), "nver": nv})
     store.commit()
     recent = pk[pk.index > pd.Timestamp(issue) - pd.Timedelta(days=15)]
-    res = {"issue": str(issue), "days": days, "meta": meta,
+    res = {"issue": str(issue), "kind": kind, "days": days, "meta": meta,
            "recent": [{"date": f"{k:%Y-%m-%d}", "actual": float(v)} for k, v in recent.items()]}
     try:                                   # 권역별(수도권·강원·충청·호남·경상) 몫
         from . import power_regional
-        power_regional.split(cfg, store, res)
+        power_regional.split(cfg, store, res, mode=kind)
     except Exception as e:                 # noqa: BLE001
         log.warning("권역별 나누기 실패: %s", e)
-    out = cfg.path("reports") / "power"
+    out = cfg.path("reports") / _p(kind)
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"power_{issue}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / f"{_p(kind)}_{issue}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
 
 
 # ---------------------------------------------------------------- 채점
-def verify(cfg, store, actual: pd.DataFrame | None = None) -> int:
+def verify(cfg, store, actual: pd.DataFrame | None = None, kind: str = "peak") -> int:
     """실적이 나온 지난 예측을 채점. ERA5 가 있으면 '실제 날씨로 다시 계산'해 원인을 나눔."""
-    _store(store)
-    actual = actual if actual is not None else pd.read_csv(actuals_path(cfg))
+    _store(store, kind)
+    actual = actual if actual is not None else load_actual(cfg, kind)
     act = dict(zip(actual["date"], actual["peak_mw"]))
-    f = store.df("SELECT * FROM power_forecasts")
+    f = store.df(f"SELECT * FROM {_p(kind)}_forecasts")
     if f.empty:
         return 0
-    done = store.df("SELECT issue, date, perfect FROM power_verification")
+    done = store.df(f"SELECT issue, date, perfect FROM {_p(kind)}_verification")
     have = {(r.issue, r.date): r.perfect for r in done.itertuples()}
     f = f[f["date"].isin(act.keys())]
-    pack = load_model(cfg)
+    pack = load_model(cfg, kind)
     wx = add_feats(zone_weather_obs(cfg)) if pack is not None else None
     n = 0
     for r in f.itertuples():
@@ -465,7 +539,7 @@ def verify(cfg, store, actual: pd.DataFrame | None = None) -> int:
         if wx is not None and pd.Timestamp(r.date) in wx.index:
             x = wx.loc[[pd.Timestamp(r.date)], FEATS]
             perfect = float(pack["model"].predict(x)[0] * r.base)
-        store._upsert("power_verification", {
+        store._upsert(f"{_p(kind)}_verification", {
             "issue": r.issue, "date": r.date, "lead": int(r.lead), "actual": a, "q50": r.q50, "med_raw": r.med_raw,
             "q10": r.q10, "q90": r.q90, "err_pct": (r.q50 - a) / a * 100, "abs_pct": abs(r.q50 - a) / a * 100,
             "in_band": int(r.q10 <= a <= r.q90), "perfect": perfect,
@@ -476,9 +550,9 @@ def verify(cfg, store, actual: pd.DataFrame | None = None) -> int:
     return n
 
 
-def summary(store) -> pd.DataFrame:
-    _store(store)
-    v = store.df("SELECT * FROM power_verification")
+def summary(store, kind: str = "peak") -> pd.DataFrame:
+    _store(store, kind)
+    v = store.df(f"SELECT * FROM {_p(kind)}_verification")
     if v.empty:
         return v
     v["bin"] = v["lead"].map(_lead_bin)
@@ -492,32 +566,47 @@ def summary(store) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- 한 번에
 def run(agent, issue: date | None = None, retrain_days: int = 7) -> dict:
+    """최대전력·일평균 두 가지를 차례로."""
     cfg, store = agent.cfg, agent.store
-    _store(store)
-    actual = update_actuals(cfg, offline=agent.offline)
-    nv = verify(cfg, store, actual)
+    out = {}
+    peak = update_actuals(cfg, offline=agent.offline)
+    update_avg(cfg, offline=agent.offline)
     from . import power_regional
-    reg = power_regional.update(cfg, store, actual, offline=agent.offline)   # 한 달에 한 번 새 연도 파일 확인
-    if power_regional.load(cfg) is None:
-        power_regional.train(cfg, store, actual)
-    pack = load_model(cfg)
-    age = None
-    if pack is not None:
-        age = (datetime.now() - datetime.strptime(pack["meta"]["trained"], "%Y-%m-%d %H:%M")).days
-    if pack is None or age >= retrain_days:
-        train(cfg, store, actual)
+    out["regional"] = power_regional.update(cfg, store, peak, offline=agent.offline)   # 한 달에 한 번 새 연도 파일 확인
+    for kind in KINDS:
+        try:
+            out[kind] = run_kind(agent, kind, issue, retrain_days)
+        except Exception as e:      # noqa: BLE001
+            log.exception("전력(%s) 실패: %s", kind, e)
+            out[kind] = {"error": str(e)}
+    return out
+
+
+def run_kind(agent, kind: str, issue: date | None = None, retrain_days: int = 7) -> dict:
+    cfg, store = agent.cfg, agent.store
+    _store(store, kind)
+    actual = load_actual(cfg, kind)
+    if actual.empty:
+        return {"skipped": "실적 없음"}
+    nv = verify(cfg, store, actual, kind)
+    from . import power_regional
+    if power_regional.load(cfg, kind) is None:
+        power_regional.train(cfg, store, load_actual(cfg, "peak"), mode=kind)
+    pack = load_model(cfg, kind)
+    if pack is None or (datetime.now() - datetime.strptime(pack["meta"]["trained"], "%Y-%m-%d %H:%M")).days >= retrain_days:
+        train(cfg, store, actual, kind)
     # 처음 돌 때: 저장된 지난 일별 기상예측(최근 14개 발표)으로 소급 예측 → 바로 채점이 시작되게
-    if store.df("SELECT COUNT(*) n FROM power_forecasts")["n"].iloc[0] == 0:
+    if store.df(f"SELECT COUNT(*) n FROM {_p(kind)}_forecasts")["n"].iloc[0] == 0:
         past = store.df("SELECT DISTINCT issue FROM daily_forecasts WHERE source='combined' ORDER BY issue DESC LIMIT 15")
         for d in sorted(past["issue"])[:-1]:
-            forecast(cfg, store, date.fromisoformat(d), actual)
-        nv += verify(cfg, store, actual)
-    res = forecast(cfg, store, issue, actual)
-    return {"verified": nv, "regional": reg, "issue": res and res["issue"], "days": res and len(res["days"]),
-            "model": load_model(cfg)["meta"]}
+            forecast(cfg, store, date.fromisoformat(d), actual, kind)
+        nv += verify(cfg, store, actual, kind)
+    res = forecast(cfg, store, issue, actual, kind)
+    return {"verified": nv, "issue": res and res["issue"], "days": res and len(res["days"]),
+            "model": load_model(cfg, kind)["meta"]}
 
 
-def latest(cfg) -> dict | None:
-    p = cfg.path("reports") / "power"
-    fs = sorted(p.glob("power_*.json")) if p.exists() else []
+def latest(cfg, kind: str = "peak") -> dict | None:
+    p = cfg.path("reports") / _p(kind)
+    fs = sorted(p.glob(f"{_p(kind)}_2*.json")) if p.exists() else []
     return json.loads(fs[-1].read_text(encoding="utf-8")) if fs else None

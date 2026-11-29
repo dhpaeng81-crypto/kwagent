@@ -78,7 +78,7 @@ jobs:
           KWAGENT_BACKFILL_MINUTES: "10"   # ERA5 갱신은 10분까지 (넘으면 받아 둔 자료로 진행)
         run: kwagent daily
 
-      - name: 전력수요 (실적 수집 → 채점 → 7일마다 재학습 → 예측)
+      - name: 전력수요 (최대·일평균 실적 수집 → 채점 → 7일마다 재학습 → 예측)
         continue-on-error: true          # 전력 쪽 문제로 기상 예측 배포가 멈추지 않게
         run: kwagent power
 
@@ -90,7 +90,7 @@ jobs:
         run: |
           git config user.name  "kwagent-bot"
           git config user.email "kwagent-bot@users.noreply.github.com"
-          for f in data/era5 data/store.sqlite data/power data/models/power.joblib data/models/power_regional.joblib reports; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in data/era5 data/store.sqlite data/power data/models/power*.joblib reports; do if [ -e "$f" ]; then git add "$f"; fi; done
           git commit -m "daily $(date +%F)" || echo "변경 없음"
           git pull --rebase --autostash origin main || { git rebase --abort; echo '::error::기록 충돌 — 다른 실행이 먼저 커밋함'; exit 1; }
           git push

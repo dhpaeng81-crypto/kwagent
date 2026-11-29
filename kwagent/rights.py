@@ -68,8 +68,8 @@ def root_files(out: Path) -> list[Path]:
         ".well-known/tdmrep.json": tdmrep_json(),
         ".nojekyll": "",                       # 점으로 시작하는 폴더(.well-known)도 게시되게
         "index.html": ('<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/kwagent/">'
-                       f'<meta name="robots" content="noai, noimageai"><title>한국 기상전망</title>'
-                       '<a href="/kwagent/">한국 기상전망으로 이동</a>'),
+                       f'<meta name="robots" content="noai, noimageai"><title>기상·전력 인사이트</title>'
+                       '<a href="/kwagent/">기상·전력 인사이트로 이동</a>'),
     }
     paths = []
     for name, text in files.items():

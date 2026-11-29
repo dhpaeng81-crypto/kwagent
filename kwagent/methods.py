@@ -159,10 +159,16 @@ POWER = [
 <li>지역 비중과 태양광 보급량은 공개 통계의 대략값입니다. 전력거래소의 하루 전 공식 예측과는 별개의 참고용 전망입니다.</li></ul>"""),
 ]
 
+POWER_AVG = [("what", "무엇을 예측하나요", """<p><b>전국 하루 평균 전력수요</b>(GW)를 내일부터 28일까지 예측합니다. 하루 동안 쓴 전기의 양(전력량)을 24시간으로
+나눈 값과 같아서, 최대전력보다 <b>낮 시간 수요와 태양광 영향</b>이 더 잘 드러납니다.</p>
+<ul><li>정답은 전력거래소 전력통계정보시스템(EPSIS) '실시간 전력수급'의 5분 간격 현재부하를 하루 평균한 값입니다(2016년 6월부터).</li>
+<li>최대전력과 같은 기준(전력시장 발전기가 전력망으로 보낸 전기)이라, 자가용·한전 직접계약 태양광 등 시장 밖 발전은 빠져 있습니다.
+맑은 날 낮에는 그만큼 수요가 작게 잡혀 일사량의 영향이 큽니다.</li></ul>""")] + POWER[1:]
+
 
 def methods_block(kind: str) -> str:
-    items = {"daily": DAILY, "month": MONTH, "verify": VERIFY, "power": POWER}[kind]
-    common = {"verify": ["data", "limits"], "power": []}.get(kind, ["data", "region", "limits"])
+    items = {"daily": DAILY, "month": MONTH, "verify": VERIFY, "power": POWER, "power_avg": POWER_AVG}[kind]
+    common = {"verify": ["data", "limits"], "power": [], "power_avg": []}.get(kind, ["data", "region", "limits"])
     body = "".join(_item(t, b) for _, t, b in items)
     body += "".join(_item(*COMMON[k]) for k in common)
     return ("<section class='methods'><h3>예측 방법 <span class='q'>· 항목을 누르면 펼쳐집니다</span></h3>"

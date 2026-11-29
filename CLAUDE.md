@@ -11,6 +11,8 @@
   옛 '중부'(central=수도권+강원+충청, 2026-11-24~29 발표분)는 regions.ZONES 에 남겨 지난 기록 채점·표시용.
   월간 통계모델은 새 권역용이 없으면 weekly.yml 이 train 함. 11-26 1개월 전망엔 month-regions.yml(수동, deploy/add_regions_month.py)로
   새 권역을 더함(11-29 자료로 재계산, regions_note). 정확도 탭은 현재 6권역 고정, 옛 중부 성적은 수도권·강원·충청 위 '지난 기록' 칸.
+- 앱 이름(2026-11-29): **기상·전력 인사이트**(홈 화면 '기상·전력', site.APP_NAME), 아이콘 구름+번개(static/icon.svg → mkicons.js).
+  메뉴는 큰 묶음 2개(site.CATEGORIES): 기상(4주 일별·1개월 전망·지난 전망·정확도) / 전력수요(최대전력 power.html·일평균 power_avg.html).
 - 배포 방식(사용자 선택): **GitHub Actions 로 매주 자동 실행 + GitHub Pages 웹사이트**. 로컬 Python 설치는 원하지 않음.
 
 ## 현재 상태 (2026-11-17 기준)
@@ -182,6 +184,10 @@ kwagent/
   최근 1년 몫(2024): 수도권 40.7 강원 3.0 충청 16.5 호남 12.4 경상 26.2 제주 1.1(%). 호남이 2023-12부터 +1.5%p 뛰어 '수준'은 최근 1년만.
   매달 1번 새 연도 파일 확인(kepco_meta.json) → 새로 나오면 power_regional_verification 채점 + 재학습.
   ZONE_W(전국 날씨 가중)도 이 몫을 씀.
+- 일평균 전력수요(kind='avg', 2026-11-29): EPSIS '실시간 전력수급' selectEkgeEpsMepRealGridAjax.ajax(POST beginDate=endDate=YYYYMMDD,
+  하루 1요청, 5분 현재부하 c2 288개) 평균 → data/power/epsis_avg.csv(2017-01~, 공공데이터 시간별 파일과 0.2% 안 일치).
+  power.py 모든 함수에 kind 인자(peak|avg), 표 접두어 power / power_avg, 모델 power_avg.joblib, reports/power_avg/.
+  권역 몫은 하루 전체 사용량 기준(kepco_avgshare.csv, power_avg_regional.joblib). 시험 오차 1.96%, 일사량 효과 −273MW/MJ(최대전력 −125).
 
 ## 할 일 (우선순위)
 **P0 — 첫 실운영**

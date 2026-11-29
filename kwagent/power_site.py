@@ -26,22 +26,27 @@ def _word(pct: float) -> tuple[str, str]:
 
 def body(res: dict, store) -> str:
     from .site import _fold, _seg_card
+    kind = res.get("kind", "peak")
+    avg = kind == "avg"
+    L = "일평균 전력수요" if avg else "최대전력"
+    pre = P._p(kind)
     issue = res["issue"]
     days = res["days"]
     meta = res["meta"]
     y, m, d = issue.split("-")
     near = [x for x in days if x["lead"] <= 14]
     far = [x for x in days if x["lead"] > 14]
-    parts = [f"<div class='phead'><div><h1>전력수요 예측</h1><p class='meta'>{int(m)}월 {int(d)}일 발표 · 내일부터 {len(days)}일 · "
-             "전국 일 최대전력(전력거래소 기준)</p></div>"
-             f"<a class='btn ghost' href='power_{issue}.xlsx' download>엑셀</a></div>"]
+    what = ("전국 하루 평균 전력수요(전력거래소 5분 실적의 평균)" if avg else "전국 일 최대전력(전력거래소 기준)")
+    parts = [f"<div class='phead'><div><h1>{L} 예측</h1><p class='meta'>{int(m)}월 {int(d)}일 발표 · 내일부터 {len(days)}일 · "
+             f"{what}</p></div>"
+             f"<a class='btn ghost' href='{pre}_{issue}.xlsx' download>엑셀</a></div>"]
     # 1) 한눈에
     heads = []
     w1 = [x for x in days if x["lead"] <= 7]
     if w1:
         p = _pct(sum(x["q50"] for x in w1), sum(x["normal"] for x in w1))
         word, cls = _word(p)
-        heads.append((cls, f"이번 주 최대전력은 {word} <span class='q'>(평균 {p:+.1f}%)</span>"))
+        heads.append((cls, f"이번 주 {L}는 {word} <span class='q'>(평균 {p:+.1f}%)</span>"))
     if near:
         top = max(near, key=lambda x: x["q50"])
         heads.append(("warm" if top["q50"] > top["normal"] * 1.03 else "",
@@ -57,7 +62,7 @@ def body(res: dict, store) -> str:
                                          f"채점 {nver}건 쌓임 · 10건부터 치우침 보정 시작")))
     parts.append("<ul class='heads'>" + "".join(f"<li class='hl {c}'>{s}</li>" for c, s in heads) + "</ul>")
     # 2) 그래프(왼쪽) + 주별 요약(오른쪽)
-    chart = ("<h3 class='sec'>최대전력 흐름 <span class='q'>· GW · 띠는 10~90% 범위, 점선은 평년 날씨일 때</span></h3>"
+    chart = (f"<h3 class='sec'>{L} 흐름 <span class='q'>· GW · 띠는 10~90% 범위, 점선은 평년 날씨일 때</span></h3>"
              "<div class='card chartcard'><div class='cbox'><canvas id='p-chart' aria-label='전력수요 예측'></canvas></div>"
              "<p class='note'>검은 선 = 지난 2주 실제 · 15일째부터는 날씨를 알기 어려워 범위가 넓음</p></div>")
     wk_rows = []
@@ -88,15 +93,15 @@ def body(res: dict, store) -> str:
                  "<div class='card tbl'><table class='mt pw'><tr><th class='l'>날짜</th><th>예측</th><th>범위(10~90%)</th>"
                  f"<th>평년</th><th>평년 대비</th></tr>{rows}</table></div>")
     # 4) 스스로 고치기: 모델 기록 + 채점
-    s = P.summary(store)
-    log = store.df("SELECT * FROM power_model_log ORDER BY trained DESC LIMIT 8")
+    s = P.summary(store, kind)
+    log = store.df(f"SELECT * FROM {pre}_model_log ORDER BY trained DESC LIMIT 8")
     hl = meta.get("half_life")
     scores = meta.get("scores", {})
     tiles = (f"<div class='tiles'>"
              f"<div class='tile good'><b>{meta['cv_mape']:.1f}%</b><span>최근 2년 시험 오차<br>(실제 날씨를 알 때)</span></div>"
              f"<div class='tile'><b>{meta['cv_mape_clim']:.1f}%</b><span>평년 날씨만 쓸 때<br>(날씨 예측이 없다면)</span></div>"
              f"<div class='tile'><b>{(str(int(hl)) + '년') if hl else '없음'}</b><span>최근 자료 가중(반감기)<br>재학습 때 자동 선택</span></div>"
-             f"<div class='tile'><b>{meta['srad_mw']:+.0f}</b><span>일사량 1 MJ/m²당 MW<br>(저녁 최대전력 기준)</span></div></div>")
+             f"<div class='tile'><b>{meta['srad_mw']:+.0f}</b><span>일사량 1 MJ/m²당 MW<br>({'하루 평균 기준' if avg else '저녁 최대전력 기준'})</span></div></div>")
     sc_tbl = ("<table class='mt'><tr><th class='l'>반감기</th>" + "".join(
         f"<th>{(str(int(float(k))) + '년') if float(k) else '가중 없음'}</th>" for k in scores) + "</tr><tr><td class='l'>최근 2년 오차</td>"
         + "".join(f"<td{' class=pos' if float(k) == (hl or 0) else ''}>{v:.2f}%</td>" for k, v in scores.items())
@@ -111,7 +116,7 @@ def body(res: dict, store) -> str:
             f"<td>{r.cover * 100:.0f}%</td><td>{r.normal_mape:.2f}%</td></tr>" for r in s.itertuples())
         corr = []
         for a, b, lb in P.LEAD_BINS:
-            bias, spread, n = P.correction(store, a)
+            bias, spread, n = P.correction(store, a, kind=kind)
             corr.append(f"<td>{'×%.3f' % bias if n >= 10 else '대기'}<span class='u'>범위 ×{spread:.2f}</span></td>"
                         if n >= 10 else "<td>대기<span class='u'>" + f"{n}건</span></td>")
         ver = ("<div class='card tbl'><table class='mt pw'><tr><th class='l'>예보일</th><th>건수</th><th>평균 오차</th>"
@@ -129,7 +134,7 @@ def body(res: dict, store) -> str:
     parts.append("<div class='dgrid eq st'><div class='gcol'><h3 class='sec'>스스로 고치기 · 채점 <span class='q'>· 지난 예측을 실제와 비교</span></h3>"
                  f"{ver}</div><div class='gcol'><h3 class='sec'>모델 상태 <span class='q'>· {meta['trained']} 학습, 자료 {meta['data_end']}까지</span></h3>"
                  f"<div class='card'>{model_html}</div></div></div>")
-    parts.append(methods_block("power"))
+    parts.append(methods_block("power_avg" if avg else "power"))
     data = {"days": [{k: x[k] for k in ("date", "label", "lead", "q10", "q50", "q90", "normal")} for x in days],
             "recent": res.get("recent", [])}
     if reg:
@@ -174,7 +179,7 @@ def regional_html(res: dict, reg: dict) -> str:
     head = ("<tr><th class='l'>권역</th><th>몫</th>" + "".join(f"<th>{lb} 평균</th>" for lb, a, b in spans if b > a)
             + "<th>2주 최고</th></tr>")
     t_zone = (f"<table class='mt pw'>{head}{''.join(rows)}</table>"
-              "<p class='note'>GW · 전국 최대전력 시각의 권역별 몫 · 몫은 이번 주 평균(계절·요일·권역 날씨로 날마다 조금씩 바뀜)</p>")
+              f"<p class='note'>GW · {'하루 전체 사용량' if res.get('kind') == 'avg' else '전국 최대전력 시각'}의 권역별 몫 · 몫은 이번 주 평균(계절·요일·권역 날씨로 날마다 조금씩 바뀜)</p>")
     cap = [sum(zs[z][i]["q50"] for z in CAP) for i in range(n)]
     non = [sum(zs[z][i]["q50"] for z in zs if z not in CAP) for i in range(n)]
     r2 = []
@@ -190,7 +195,7 @@ def regional_html(res: dict, reg: dict) -> str:
     srows = "".join(f"<tr><td class='l'>{ZONE_LABEL[z]}</td><td>{v['model_pp']:.2f}%p</td><td>{v['flat_pp']:.2f}%p</td></tr>"
                     for z, v in sc.items() if v.get("model_pp") is not None)
     how = (f"<p>한전 지역본부별 시간별 사용량(원격검침, {reg['meta']['data_end'][:4]}년까지 {reg['meta']['days']}일)에서 날마다 "
-           "'전국 최대전력 시각'의 권역 몫을 구해 학습했습니다. 몫 = 최근 1년 평균 × 계절·요일·권역 날씨에 따른 배율. "
+           f"'{'하루 전체 사용량' if res.get('kind') == 'avg' else '전국 최대전력 시각'}'의 권역 몫을 구해 학습했습니다. 몫 = 최근 1년 평균 × 계절·요일·권역 날씨에 따른 배율. "
            "권역 실적은 1년에 한 번 공개되어, 새 파일이 나오면(매달 확인) 지난 추정을 채점하고 다시 학습합니다.</p>"
            "<table class='mt'><tr><th class='l'>권역</th><th>몫 오차(모델)</th><th>몫 오차(고정 몫)</th></tr>"
            f"{srows}</table><p class='note'>한 해씩 빼고 학습해 맞혀 본 평균 오차 · 낮을수록 정확</p>")
@@ -200,7 +205,7 @@ def regional_html(res: dict, reg: dict) -> str:
 
 
 def to_excel(res: dict, path: Path) -> Path:
-    df = pd.DataFrame([{"날짜": x["date"], "예보일(일 뒤)": x["lead"], "예측 최대전력(MW)": round(x["q50"]),
+    df = pd.DataFrame([{"날짜": x["date"], "예보일(일 뒤)": x["lead"], ("예측 일평균(MW)" if res.get("kind") == "avg" else "예측 최대전력(MW)"): round(x["q50"]),
                         "범위 10%": round(x["q10"]), "범위 90%": round(x["q90"]), "평년 날씨일 때(MW)": round(x["normal"]),
                         "평년 대비(%)": round(_pct(x["q50"], x["normal"]), 2), "치우침 보정": round(x["bias"], 4),
                         "범위 보정": round(x["spread"], 3)} for x in res["days"]])

@@ -30,17 +30,22 @@ ZONES = ("capital", "gangwon", "chungcheong", "honam", "yeongnam", "jeju")
 CAP = ("capital",)                       # 수도권 / 나머지 = 비수도권
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS power_regional(
+CREATE TABLE IF NOT EXISTS {p}_regional(
   issue TEXT, date TEXT, lead INT, zone TEXT, share REAL, q10 REAL, q50 REAL, q90 REAL,
   PRIMARY KEY(issue, date, zone));
-CREATE TABLE IF NOT EXISTS power_regional_verification(
+CREATE TABLE IF NOT EXISTS {p}_regional_verification(
   issue TEXT, date TEXT, lead INT, zone TEXT, share REAL, actual_share REAL, abs_err_pp REAL,
   PRIMARY KEY(issue, date, zone));
 """
 
 
-def _path(cfg) -> Path:
-    return P.actuals_path(cfg).parent / "kepco_peakshare.csv"
+def _path(cfg, mode: str = "peak") -> Path:
+    """peak: 전국 최대전력 시각의 권역 몫 · avg: 하루 전체 사용량의 권역 몫."""
+    return P.actuals_path(cfg).parent / f"kepco_{mode}share.csv"
+
+
+def _schema(store, mode: str = "peak"):
+    store.con.executescript(SCHEMA.format(p=P._p(mode)))
 
 
 def _meta_path(cfg) -> Path:
@@ -67,6 +72,15 @@ def download_kepco(timeout: int = 600) -> tuple[pd.DataFrame, dict]:
     return df, {"name": info.get("dataNm"), "stdr": info.get("stdrDe"), "updated": info.get("updtDt")}
 
 
+def day_shares(raw: pd.DataFrame) -> pd.DataFrame:
+    """원자료 → 날짜별 하루 전체 사용량의 권역 몫(일평균 수요용)."""
+    raw = raw.rename(columns={"기준일자": "date", "본부명": "hq", "전력사용량": "mwh"})
+    raw["zone"] = raw["hq"].map(HQ)
+    z = raw.groupby(["date", "zone"])["mwh"].sum().unstack().fillna(0)
+    sh = z.div(z.sum(axis=1), axis=0)
+    return sh.reindex(columns=list(ZONES), fill_value=0).reset_index()
+
+
 def peak_shares(raw: pd.DataFrame, actual: pd.DataFrame) -> pd.DataFrame:
     """원자료(시간별·본부별) → 날짜별 '전국 최대전력 시각'의 권역 몫."""
     raw = raw.rename(columns={"기준일자": "date", "기준시": "hour", "본부명": "hq", "전력사용량": "mwh"})
@@ -85,7 +99,8 @@ def peak_shares(raw: pd.DataFrame, actual: pd.DataFrame) -> pd.DataFrame:
 
 def update(cfg, store, actual: pd.DataFrame, offline: bool = False, force: bool = False) -> dict:
     """한 달에 한 번(또는 파일이 없을 때) 새 연도 파일이 있는지 확인 → 있으면 받아서 채점·재학습."""
-    store.con.executescript(SCHEMA)
+    _schema(store, "peak")
+    _schema(store, "avg")
     path, mp = _path(cfg), _meta_path(cfg)
     old_meta = json.loads(mp.read_text()) if mp.exists() else {}
     today = P.today_kst()
@@ -104,8 +119,13 @@ def update(cfg, store, actual: pd.DataFrame, offline: bool = False, force: bool 
             prev = pd.read_csv(path)
             ps = pd.concat([prev, ps]).drop_duplicates("date", keep="last").sort_values("date")
         ps.to_csv(path, index=False)
-        n = verify(store, ps)
+        ds = day_shares(raw)
+        if _path(cfg, "avg").exists():
+            ds = pd.concat([pd.read_csv(_path(cfg, "avg")), ds]).drop_duplicates("date", keep="last").sort_values("date")
+        ds.to_csv(_path(cfg, "avg"), index=False)
+        n = verify(store, ps) + verify(store, ds, "avg")
         train(cfg, store, actual)
+        train(cfg, store, actual, mode="avg")
         log.info("한전 지역별 자료 갱신: %s (%d일, 채점 %d건)", meta.get("name"), len(ps), n)
     mp.write_text(json.dumps(meta, ensure_ascii=False))
     return {"checked": True, "new": new, **meta}
@@ -134,10 +154,10 @@ def obs_zone_weather(cfg) -> dict[str, pd.DataFrame]:
     return out
 
 
-def train(cfg, store, actual=None) -> dict | None:
+def train(cfg, store, actual=None, mode: str = "peak") -> dict | None:
     import joblib
     from sklearn.ensemble import HistGradientBoostingRegressor
-    path = _path(cfg)
+    path = _path(cfg, mode)
     if not path.exists():
         return None
     ps = pd.read_csv(path)
@@ -169,20 +189,20 @@ def train(cfg, store, actual=None) -> dict | None:
         scores[z] = {"model_pp": float(np.mean(e_m)) if e_m else None, "flat_pp": float(np.mean(e_0)) if e_0 else None}
         models[z] = HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, random_state=0).fit(X[ok], y[ok])
     meta = {"data_end": f"{last:%Y-%m-%d}", "days": int(len(ps)), "level": level, "scores": scores}
-    joblib.dump({"models": models, "meta": meta}, cfg.path("models") / "power_regional.joblib")
+    joblib.dump({"models": models, "meta": meta}, cfg.path("models") / f"{P._p(mode)}_regional.joblib")
     return meta
 
 
-def load(cfg):
+def load(cfg, mode: str = "peak"):
     import joblib
-    p = cfg.path("models") / "power_regional.joblib"
+    p = cfg.path("models") / f"{P._p(mode)}_regional.joblib"
     return joblib.load(p) if p.exists() else None
 
 
-def split(cfg, store, res: dict) -> dict | None:
+def split(cfg, store, res: dict, mode: str = "peak") -> dict | None:
     """전국 예측(res) → 권역별 몫과 수요. res['regional'] 에 넣고 저장."""
-    store.con.executescript(SCHEMA)
-    pack = load(cfg)
+    _schema(store, mode)
+    pack = load(cfg, mode)
     if pack is None:
         return None
     zf = P.zone_forecasts(store, date.fromisoformat(res["issue"]))
@@ -205,17 +225,17 @@ def split(cfg, store, res: dict) -> dict | None:
             sh = float(raw[z][i] / tot[i])
             row = {"issue": res["issue"], "date": day["date"], "lead": day["lead"], "zone": z, "share": sh,
                    "q10": day["q10"] * sh, "q50": day["q50"] * sh, "q90": day["q90"] * sh}
-            store._upsert("power_regional", row)
+            store._upsert(f"{P._p(mode)}_regional", row)
             out["zones"][z].append({k: row[k] for k in ("date", "share", "q10", "q50", "q90")})
     store.commit()
     res["regional"] = out
     return out
 
 
-def verify(store, ps: pd.DataFrame) -> int:
+def verify(store, ps: pd.DataFrame, mode: str = "peak") -> int:
     """새로 받은 실제 몫으로 지난 추정 몫을 채점."""
-    store.con.executescript(SCHEMA)
-    f = store.df("SELECT * FROM power_regional")
+    _schema(store, mode)
+    f = store.df(f"SELECT * FROM {P._p(mode)}_regional")
     if f.empty or ps.empty:
         return 0
     act = ps.set_index(ps["date"].astype(str).str[:10])
@@ -223,7 +243,7 @@ def verify(store, ps: pd.DataFrame) -> int:
     for r in f.itertuples():
         if r.date in act.index and r.zone in act.columns:
             a = float(act.loc[r.date, r.zone])
-            store._upsert("power_regional_verification", {"issue": r.issue, "date": r.date, "lead": r.lead, "zone": r.zone,
+            store._upsert(f"{P._p(mode)}_regional_verification", {"issue": r.issue, "date": r.date, "lead": r.lead, "zone": r.zone,
                                                           "share": r.share, "actual_share": a,
                                                           "abs_err_pp": abs(r.share - a) * 100})
             n += 1
