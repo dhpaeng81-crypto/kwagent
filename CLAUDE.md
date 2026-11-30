@@ -13,6 +13,8 @@
   새 권역을 더함(11-29 자료로 재계산, regions_note). 정확도 탭은 현재 6권역 고정, 옛 중부 성적은 수도권·강원·충청 위 '지난 기록' 칸.
 - 앱 이름(2026-11-29): **기상·전력 인사이트**(홈 화면 '기상·전력', site.APP_NAME), 아이콘 구름+번개(static/icon.svg → mkicons.js).
   메뉴는 큰 묶음 2개(site.CATEGORIES): 기상(4주 일별·1개월 전망·지난 전망·정확도) / 전력수요(최대전력 power.html·일평균 power_avg.html).
+- 알림(2026-12-01): ntfy 앱. kwagent/notify.py(표준 라이브러리만) → daily.yml·weekly.yml 의 notify 작업(배포 뒤), 수동 시험은 notify.yml.
+  주제 이름은 GitHub 비밀값 NTFY_TOPIC(사용자가 직접 등록 — 자동 등록은 막힘). 없으면 조용히 건너뜀.
 - 배포 방식(사용자 선택): **GitHub Actions 로 매주 자동 실행 + GitHub Pages 웹사이트**. 로컬 Python 설치는 원하지 않음.
 
 ## 현재 상태 (2026-11-17 기준)

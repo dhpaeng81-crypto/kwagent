@@ -140,3 +140,20 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # 새 자료 알림(ntfy 앱, 비밀값 NTFY_TOPIC). 사이트 배포가 끝난 뒤 보냄
+  notify:
+    needs: [forecast, deploy]
+    if: always() && needs.forecast.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            kwagent
+            reports
+      - name: 알림 보내기
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 kwagent/notify.py month

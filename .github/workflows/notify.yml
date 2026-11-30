@@ -1,0 +1,25 @@
+# 알림 시험·다시 보내기(수동): ntfy 앱으로 요약을 보낸다. 비밀값 NTFY_TOPIC 필요
+name: notify
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "test(시험) / daily(오늘 예측) / month(1개월 전망)"
+        required: true
+        default: "test"
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            kwagent
+            reports
+      - name: 알림 보내기
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python3 kwagent/notify.py "${{ inputs.what }}"

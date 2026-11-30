@@ -100,3 +100,15 @@ def test_avg_kind(tmp_path):
     assert "일평균 전력수요 예측" in html and "power_avg_2026-11-29.xlsx" in html
     f = tmp_path / "data" / "power"
     assert P.KINDS["avg"]["file"] == "epsis_avg.csv" and cfg is not None
+
+
+def test_notify_message():
+    """알림 문구: 저장소의 최신 보고서로 만들고, 주제가 없으면 보내지 않음."""
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("notify", Path(__file__).parent.parent / "kwagent" / "notify.py")
+    n = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(n)
+    title, body = n.daily_message()
+    assert title.startswith("기상·전력 인사이트") and body
+    assert n.send("t", "b", topic="") is False
