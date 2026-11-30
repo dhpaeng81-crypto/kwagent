@@ -153,7 +153,18 @@ jobs:
           sparse-checkout: |
             kwagent
             reports
+            data/push
+      - name: 앱 알림 도구
+        run: pip install -q pywebpush
       - name: 알림 보내기
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
         run: python3 kwagent/notify.py month
+      - name: 구독 목록 저장
+        run: |
+          git config user.name  "kwagent-bot"
+          git config user.email "kwagent-bot@users.noreply.github.com"
+          git add data/push 2>/dev/null || true
+          git commit -m "앱 알림 구독 목록" || exit 0
+          git pull --rebase origin main && git push

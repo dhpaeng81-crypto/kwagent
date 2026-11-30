@@ -127,7 +127,14 @@ def main(argv=None):
         title, body = "기상·전력 인사이트 · 알림 시험", "알림이 잘 옵니다. 매일 아침 새 예측이 올라오면 이렇게 알려 드립니다."
     print(title)
     print(body)
-    send(title, body, page="month.html" if what == "month" else "")
+    page = "month.html" if what == "month" else ""
+    send(title, body, page=page)
+    try:                                   # 앱(웹) 푸시: 접수함의 새 구독을 모으고 모두에게 보냄
+        import webpush
+        webpush.collect()
+        webpush.send_all(title, body, page)
+    except ImportError as e:
+        print("앱 알림 건너뜀(pywebpush 없음):", e)
 
 
 if __name__ == "__main__":

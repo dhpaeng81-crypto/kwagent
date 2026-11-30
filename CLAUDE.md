@@ -15,6 +15,9 @@
   메뉴는 큰 묶음 2개(site.CATEGORIES): 기상(4주 일별·1개월 전망·지난 전망·정확도) / 전력수요(최대전력 power.html·일평균 power_avg.html).
 - 알림(2026-12-01): ntfy 앱. kwagent/notify.py(표준 라이브러리만) → daily.yml·weekly.yml 의 notify 작업(배포 뒤), 수동 시험은 notify.yml.
   주제 이름은 GitHub 비밀값 NTFY_TOPIC(사용자가 직접 등록 — 자동 등록은 막힘). 없으면 조용히 건너뜀.
+  + 앱(웹) 푸시: 머리 종 버튼(static/push.js) → 서비스 워커 sw.js → 구독 JSON 을 ntfy 공개 접수함(webpush.INBOX)에 POST →
+    notify 작업이 webpush.collect() 로 data/push/subs.json 에 모으고 pywebpush 로 발송. 비공개 키는 비밀값 VAPID_PRIVATE_KEY
+    (공개 키 webpush.VAPID_PUBLIC). 아이폰은 홈 화면에 추가한 앱(iOS 16.4+)에서만. 앱은 하루 한 번 구독을 다시 올림(접수함 12시간 보관).
 - 배포 방식(사용자 선택): **GitHub Actions 로 매주 자동 실행 + GitHub Pages 웹사이트**. 로컬 Python 설치는 원하지 않음.
 
 ## 현재 상태 (2026-11-17 기준)

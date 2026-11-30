@@ -39,11 +39,13 @@ header{background:var(--card);border-bottom:1px solid var(--line)}
 .wrap{max-width:980px;margin:0 auto;padding:0 20px}
 header .wrap{display:flex;align-items:center;height:60px;gap:8px}
 .cats{margin-left:auto;display:flex;gap:4px;background:#eef1f5;border-radius:999px;padding:3px}
-.cats a{padding:6px 16px;border-radius:999px;color:var(--quiet);text-decoration:none;font-size:14.5px;font-weight:600}
+.cats a{white-space:nowrap;padding:6px 16px;border-radius:999px;color:var(--quiet);text-decoration:none;font-size:14.5px;font-weight:600}
 .cats a.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(20,30,50,.12)}
 .subnav{background:var(--card);border-bottom:1px solid var(--line)}.subnav nav{display:flex;gap:4px;overflow-x:auto;white-space:nowrap}
 .subnav a{margin:0;padding:10px 12px;color:var(--quiet);text-decoration:none;font-size:14px;border-bottom:2px solid transparent}
 .subnav a.on{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+.bell{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;margin-left:8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--quiet);cursor:pointer}
+.bell.on{color:#fff;background:var(--accent);border-color:var(--accent)}.bell.on svg path{fill:currentColor}
 .rf{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;color:var(--accent);background:var(--card);
 border:1px solid var(--line);border-radius:999px;padding:5px 11px 5px 9px;cursor:pointer;margin-left:10px}
 .rf:hover{border-color:var(--accent)}.rf.spin svg{animation:kwspin .6s linear infinite}
@@ -205,7 +207,7 @@ table.mgrid td{height:58px}
 .wrap{padding:0 14px}
 header .wrap{height:56px;gap:6px}
 header a.brand{font-size:15.5px;white-space:nowrap;gap:6px}header a.brand img{width:24px;height:24px}
-.cats a{padding:5px 11px;font-size:13.5px}.rf span{display:none}.rf{padding:6px 8px}
+.cats a{padding:5px 11px;font-size:13.5px}.bn{display:none}.bell{width:32px;height:32px;margin-left:4px}.rf span{display:none}.rf{padding:6px 8px}
 .subnav a{padding:9px 10px;font-size:14px}.subnav nav{-webkit-overflow-scrolling:touch}
 h1{font-size:22px;margin-top:20px}.sub{font-size:13px}
 .card{padding:12px 8px}.card.tbl{padding:4px 4px}
@@ -232,7 +234,7 @@ FONT = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
 
 
 STATIC = Path(__file__).parent / "static"
-ICON_FILES = ("chart.umd.min.js", "daily.js", "power.js", "month.js", "verify.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+ICON_FILES = ("chart.umd.min.js", "daily.js", "power.js", "sw.js", "push.js", "month.js", "verify.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
               "icon-maskable-512.png")
 ICON_HEAD = ('<link rel="icon" href="{root}favicon.svg" type="image/svg+xml">'
              '<link rel="icon" href="{root}favicon-32.png" sizes="32x32" type="image/png">'
@@ -244,6 +246,7 @@ ICON_HEAD = ('<link rel="icon" href="{root}favicon.svg" type="image/svg+xml">'
              '<meta name="apple-mobile-web-app-title" content="기상·전력">'
              '<meta name="apple-mobile-web-app-status-bar-style" content="default">')
 APP_NAME = "기상·전력 인사이트"
+from .webpush import INBOX, VAPID_PUBLIC  # noqa: E402  앱 알림(공개 키·접수함 주제)
 MANIFEST = {
     "name": APP_NAME, "short_name": "기상·전력", "lang": "ko",
     "description": "한국 4주 일별·1개월 기상전망과 전력수요 예측",
@@ -282,11 +285,12 @@ def _page(title: str, body: str, active: str, root: str = "") -> str:
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>{FONT}
 {ICON_HEAD.format(root=root)}{rights.HEAD_META}
-<meta name="kw-built" content="{built}">
+<meta name="kw-built" content="{built}"><meta name="kw-vapid" content="{VAPID_PUBLIC}"><meta name="kw-inbox" content="{INBOX}">
 <style>{CSS}</style></head><body><header><div class="wrap"><a class="brand" href="{root}index.html">
-<img src="{root}favicon.svg" alt="" width="28" height="28">{APP_NAME}</a><div class="cats">{cats}</div>
+<img src="{root}favicon.svg" alt="" width="28" height="28">기상·전력<span class="bn"> 인사이트</span></a><div class="cats">{cats}</div>
+<button type="button" class="bell" data-root="{root}" aria-label="새 자료 알림" title="새 자료 알림 받기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button>
 <button type="button" class="rf" data-root="{root}" aria-label="새 자료 확인" title="새 자료 확인 · {built} 갱신"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>새로고침</span></button>
-</div></header>{sub}<main class="wrap">{body}</main>{REGION_JS}{REFRESH_JS}
+</div></header>{sub}<main class="wrap">{body}</main>{REGION_JS}{REFRESH_JS}<script src="{root}push.js" defer></script>
 <footer class="wrap"><p class="cr">{rights.COPYRIGHT}. All rights reserved. 무단 전재·재배포·상업적 이용과
 AI 학습·자동 수집을 금지합니다. <a href="{root}terms.html">이용약관</a></p>
 <p>{rights.SOURCES} 평년은 1991~2020 · 갱신 {built} ·
