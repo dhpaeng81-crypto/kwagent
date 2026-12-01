@@ -14,6 +14,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+HERE = Path(__file__).resolve().parent
+# 스크립트로 실행하면 kwagent/ 폴더가 맨 앞 경로가 되어 우리 calendar.py 가 표준 calendar 를 가림 → 빼 둔다
+sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != HERE]
 SITE = "https://dhpaeng81-crypto.github.io/kwagent/"
 KST = timezone(timedelta(hours=9))
 
@@ -130,7 +133,10 @@ def main(argv=None):
     page = "month.html" if what == "month" else ""
     send(title, body, page=page)
     try:                                   # 앱(웹) 푸시: 접수함의 새 구독을 모으고 모두에게 보냄
-        import webpush
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("kw_webpush", HERE / "webpush.py")
+        webpush = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(webpush)
         webpush.collect()
         webpush.send_all(title, body, page)
     except ImportError as e:
