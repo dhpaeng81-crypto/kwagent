@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SUBS = ROOT / "data" / "push" / "subs.json"
 VAPID_PUBLIC = "BGpue9HTFkQphKWIwe0rGahf7wQIUtXiK7VJeMiBkcJnTVWqLDS5CpMytVsQrZbIMnoIAiPGEpTCEDM1oyya3CY"
 INBOX = "kwagent-subs-5a9836920d8b"
-CLAIM = "https://dhpaeng81-crypto.github.io/kwagent/"
+CLAIM = "mailto:kwagent-bot@users.noreply.github.com"   # 푸시 서비스가 요구하는 연락처(일반 주소)
 MAX_SUBS = 200
 
 
@@ -82,6 +82,8 @@ def send_all(title: str, body: str, page: str = "") -> int:
             print("보내기 실패", code, ep[:40])
             if code in (404, 410):
                 gone.append(ep)
+        except Exception as e:  # noqa: BLE001  한 곳이 실패해도 나머지는 보냄
+            print("보내기 실패", type(e).__name__, str(e)[:120])
     for ep in gone:
         subs.pop(ep, None)
     if gone:
