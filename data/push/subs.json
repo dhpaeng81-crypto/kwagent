@@ -1,1 +1,9 @@
-{}
+{
+ "https://web.push.apple.com/QGeY1OE5JxJYnyCxSZCzskTwa6hRL0Eyl846SDQAbC1LEJskGw-x35liI3QsUCPunkFxUVBOrkP0lvgdRTzcoDfDsdhmYSar7tz-1UR20CNEUQwHiy1Ktf-qIvkqUMWi3sxmkwnN7sJ2jx_fccu0WaRrEvftACFXXCSTZAlHc48": {
+  "endpoint": "https://web.push.apple.com/QGeY1OE5JxJYnyCxSZCzskTwa6hRL0Eyl846SDQAbC1LEJskGw-x35liI3QsUCPunkFxUVBOrkP0lvgdRTzcoDfDsdhmYSar7tz-1UR20CNEUQwHiy1Ktf-qIvkqUMWi3sxmkwnN7sJ2jx_fccu0WaRrEvftACFXXCSTZAlHc48",
+  "keys": {
+   "p256dh": "BPnLGySDhW7QYAd8UDI_F7593FSKJrwsWLu1stGIh3jMGqVGnyr9zG6ndZP_Vn0YwREoY4OZWRdtK6InC9BBIHU",
+   "auth": "jV4_qSwwXx__GA3uKKdB1Q"
+  }
+ }
+}
