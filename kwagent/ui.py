@@ -95,8 +95,10 @@ def daily_headlines(days: list[dict]) -> list[tuple[str, str]]:
     return out
 
 
-TREND_WORDS = {"temp": ("쌀쌀", "비슷", "따뜻"), "precip": ("건조", "비슷", "비 많음"),
-               "cloud": ("구름 적음", "비슷", "구름 많음"), "srad": ("햇빛 적음", "비슷", "햇빛 많음")}
+# 달력 칸에 들어가는 짧은 말(칸이 좁아 두 글자로). 무엇이 많고 적은지는 탭 이름과 칸 위 범례로 보여 줌(2026-12-02)
+TREND_WORDS = {"temp": ("쌀쌀", "비슷", "따뜻"), "precip": ("적음", "비슷", "많음"),
+               "cloud": ("적음", "비슷", "많음"), "srad": ("적음", "비슷", "많음")}
+TREND_WHAT = {"temp": "기온", "precip": "비(강수량)", "cloud": "구름", "srad": "햇빛(일사량)"}
 
 
 def trend_cell(tr: dict | None, var: str) -> tuple[str, str, float, str]:
