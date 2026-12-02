@@ -227,3 +227,114 @@ def to_excel(res: dict, path: Path) -> Path:
         pd.DataFrame([{"항목": k, "값": json.dumps(v, ensure_ascii=False) if isinstance(v, dict) else v}
                       for k, v in res["meta"].items() if k != "feats"]).to_excel(w, sheet_name="모델", index=False)
     return path
+
+
+# ---------------------------------------------------------------- 실적 비교(예측 vs 실적, 백테스트) — 2026-12-02 사용자 요청
+MONTHS = "1 2 3 4 5 6 7 8 9 10 11 12".split()
+
+
+def _ops(store, kind: str) -> pd.DataFrame:
+    """매일 낸 예측의 채점 기록(1·3·7일 앞)을 날짜별로 펼침."""
+    P._store(store, kind)
+    v = store.df(f"SELECT date, lead, actual, q10, q50, q90, in_band, err_pct FROM {P._p(kind)}_verification ORDER BY date")
+    return v
+
+
+def check_body(cfg, store) -> str:
+    from .site import _fold
+    parts = ["<div class='phead'><div><h1>예측과 실적 비교</h1><p class='meta'>전력거래소 실적과 맞춰 본 기록 · "
+             "매일 낸 예측의 성적과 과거 백테스트</p></div>"
+             "<a class='btn ghost' href='power_check.xlsx' download>엑셀</a></div>",
+             "<div class='rtabs ktabs' role='tablist'><button type='button' data-k='peak' class='on'>최대전력</button>"
+             "<button type='button' data-k='avg'>일평균</button></div>"]
+    data = {}
+    for kind in P.KINDS:
+        L = P.KINDS[kind]["label"]
+        v = _ops(store, kind)
+        bt_path = P.backtest_path(cfg, kind)
+        bt = json.loads(bt_path.read_text(encoding="utf-8")) if bt_path.exists() else None
+        sec = [f"<section class='ksec' data-kind='{kind}'{'' if kind == 'peak' else ' hidden'}>"]
+        # 1) 운영 기록
+        sec.append(f"<h3 class='sec'>매일 낸 예측 vs 실적 <span class='q'>· {L}, 11월 24일 시작</span></h3>")
+        if v.empty:
+            sec.append("<div class='card empty'><b>아직 채점 전</b><p>실적이 나오는 대로 매일 쌓입니다.</p></div>")
+        else:
+            d1 = v[v["lead"] == 1]
+            near = v[v["lead"] <= 3]
+            tiles = (f"<div class='tiles'><div class='tile'><b>{len(d1)}일</b><span>하루 전 예측 채점</span></div>"
+                     f"<div class='tile'><b>{d1['err_pct'].abs().mean():.1f}%</b><span>하루 전 예측 평균 오차</span></div>"
+                     f"<div class='tile'><b>{near['err_pct'].mean():+.1f}%</b><span>치우침(1~3일 앞)<br>− 면 낮게 예측</span></div>"
+                     f"<div class='tile'><b>{near['in_band'].mean() * 100:.0f}%</b><span>범위(10~90%) 안에 든 비율<br>80%가 이상적</span></div></div>"
+                     if len(d1) else "")
+            rows = []
+            for date, g in v.groupby("date"):
+                a = g["actual"].iloc[0]
+                cell = {int(r.lead): r for r in g.itertuples()}
+                def c(lead):
+                    r = cell.get(lead)
+                    return "<td>-</td>" if r is None else (f"<td>{GW(r.q50)}<span class='u'>{r.err_pct:+.1f}%</span></td>")
+                r1 = cell.get(1)
+                rows.append(f"<tr><td class='l'>{date[5:].replace('-', '.')}</td><td><b>{GW(a)}</b></td>{c(1)}{c(3)}{c(7)}"
+                            f"<td>{'-' if r1 is None else ('○' if r1.in_band else '×')}</td></tr>")
+            table = ("<table class='mt pw'><tr><th class='l'>날짜</th><th>실적</th><th>하루 전</th><th>3일 전</th><th>7일 전</th>"
+                     "<th>범위 안</th></tr>" + "".join(reversed(rows)) + "</table>"
+                     "<p class='note'>GW · 아래 작은 숫자는 실적 대비 오차 · '하루 전' = 전날 아침에 낸 예측</p>")
+            sec.append(tiles + f"<div class='card chartcard'><div class='cbox'><canvas id='c-ops-{kind}' "
+                       f"aria-label='{L} 예측과 실적'></canvas></div><p class='note'>검은 선 = 실적 · 파란 선 = 하루 전 예측 · "
+                       "띠 = 하루 전 예측의 10~90% 범위</p></div>" + _fold("날짜별 표", table))
+            data.setdefault(kind, {})["ops"] = [
+                {"date": r.date, "actual": r.actual, "q10": r.q10, "q50": r.q50, "q90": r.q90} for r in d1.itertuples()]
+        # 2) 백테스트
+        sec.append(f"<h3 class='sec'>과거 백테스트 <span class='q'>· {L}, 해마다 그 해 이전 자료로만 학습해 맞혀 봄</span></h3>")
+        if not bt or not bt.get("years"):
+            sec.append("<div class='card empty'><b>백테스트 준비 중</b><p>다음 재학습 때 만들어집니다.</p></div>")
+        else:
+            ys = bt["years"]
+            yrows = "".join(f"<tr><td class='l'>{y}{' (11월까지)' if y == max(ys) else ''}</td><td><b>{r['mape']:.2f}%</b></td>"
+                            f"<td>{r['mape_clim']:.2f}%</td><td>{r['bias']:+.2f}%</td><td>{r['within2']:.0f}%</td></tr>"
+                            for y, r in ys.items())
+            ytable = ("<table class='mt pw'><tr><th class='l'>해</th><th>평균 오차<span class='u'>실제 날씨</span></th>"
+                      "<th>평균 오차<span class='u'>평년 날씨</span></th><th>치우침</th><th>±2% 안</th></tr>" + yrows + "</table>")
+            mon = bt.get("monthly", {})
+            hy = sorted({k[:4] for k in mon})
+            mrows = "".join("<tr><td class='l'>" + y + "</td>" + "".join(
+                (lambda e: "<td>-</td>" if e is None else
+                 f"<td style='background:color-mix(in srgb,#c9473b {min(70, max(0, (e - 1) * 18)):.0f}%,white)'>{e:.1f}</td>")
+                (mon.get(f"{y}-{int(m):02d}")) for m in MONTHS) + "</tr>" for y in hy)
+            mtable = ("<table class='mt pw mheat'><tr><th class='l'>해</th>" + "".join(f"<th>{m}월</th>" for m in MONTHS)
+                      + "</tr>" + mrows + "</table><p class='note'>월별 평균 오차(%) · 진할수록 오차가 큼</p>")
+            years_btn = "".join(f"<button type='button' data-y='{y}'{' class=on' if y == max(ys) else ''}>{y}</button>" for y in ys)
+            sec.append("<div class='dgrid eq st'><div class='gcol'><div class='card'>" + ytable
+                       + "<p class='note'>실제 날씨를 넣은 결과라 실제 예측(날씨 예측 오차 포함)보다 조금 좋게 나옵니다. "
+                       "'평년 날씨'는 날씨 예측이 없을 때의 성적 — 두 값의 차이가 날씨 정보의 몫입니다.</p></div></div>"
+                       "<div class='gcol'><div class='card'>" + mtable + "</div></div></div>"
+                       f"<div class='card chartcard'><div class='seg ysel' data-kind='{kind}'>{years_btn}</div>"
+                       f"<div class='cbox'><canvas id='c-bt-{kind}' aria-label='{L} 백테스트'></canvas></div>"
+                       "<p class='note'>검은 선 = 실적 · 파란 선 = 백테스트 예측(실제 날씨) · 회색 점선 = 평년 날씨로 예측</p></div>")
+            data.setdefault(kind, {})["bt"] = bt["daily"]
+        sec.append("</section>")
+        parts.append("".join(sec))
+    parts.append(methods_block("power"))
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    parts.append(f'<script id="cdata" type="application/json">{blob}</script>'
+                 '<script src="chart.umd.min.js"></script><script src="power_check.js"></script>')
+    return "".join(parts)
+
+
+def check_excel(cfg, store, path: Path) -> Path:
+    with pd.ExcelWriter(path) as w:
+        pd.DataFrame({"안내": ["전력수요 예측과 실적 비교 기록 · 시트별로 채점(매일 낸 예측)과 백테스트(과거 맞혀 보기)"]}
+                     ).to_excel(w, sheet_name="설명", index=False)
+        for kind in P.KINDS:
+            L = P.KINDS[kind]["label"]
+            v = _ops(store, kind)
+            if not v.empty:
+                v.rename(columns={"date": "날짜", "lead": "예보일(일 전)", "actual": "실적(MW)", "q50": "예측(MW)",
+                                  "q10": "범위 10%", "q90": "범위 90%", "in_band": "범위 안", "err_pct": "오차(%)"}
+                         ).to_excel(w, sheet_name=f"{L} 채점", index=False)
+            bp = P.backtest_path(cfg, kind)
+            if bp.exists():
+                bt = json.loads(bp.read_text(encoding="utf-8"))
+                pd.DataFrame(bt["daily"], columns=["날짜", "실적(MW)", "백테스트 예측(MW)", "평년 날씨 예측(MW)"]
+                             ).to_excel(w, sheet_name=f"{L} 백테스트", index=False)
+    return path

@@ -605,6 +605,9 @@ def run_kind(agent, kind: str, issue: date | None = None, retrain_days: int = 7)
     pack = load_model(cfg, kind)
     if pack is None or (datetime.now() - datetime.strptime(pack["meta"]["trained"], "%Y-%m-%d %H:%M")).days >= retrain_days:
         train(cfg, store, actual, kind)
+        backtest(cfg, actual, kind)            # 재학습 때마다 백테스트도 새로
+    elif not backtest_path(cfg, kind).exists():
+        backtest(cfg, actual, kind)
     # 처음 돌 때: 저장된 지난 일별 기상예측(최근 14개 발표)으로 소급 예측 → 바로 채점이 시작되게
     if store.df(f"SELECT COUNT(*) n FROM {_p(kind)}_forecasts")["n"].iloc[0] == 0:
         past = store.df("SELECT DISTINCT issue FROM daily_forecasts WHERE source='combined' ORDER BY issue DESC LIMIT 15")
@@ -614,6 +617,47 @@ def run_kind(agent, kind: str, issue: date | None = None, retrain_days: int = 7)
     res = forecast(cfg, store, issue, actual, kind)
     return {"verified": nv, "issue": res and res["issue"], "days": res and len(res["days"]),
             "model": load_model(cfg, kind)["meta"]}
+
+
+def backtest_path(cfg, kind: str = "peak") -> Path:
+    return cfg.path("reports") / _p(kind) / "backtest.json"
+
+
+def backtest(cfg, actual: pd.DataFrame | None = None, kind: str = "peak", first_year: int = 2022) -> dict:
+    """해마다 '그 해 이전 자료로만' 학습해 그 해를 맞혀 보기(걸어가며 시험).
+    날씨는 실제 날씨(ERA5) — 날씨를 정확히 안다면의 성적 — 와 평년 날씨 — 날씨 예측이 없다면 — 두 가지."""
+    actual = actual if actual is not None else load_actual(cfg, kind)
+    df = training_frame(cfg, actual)
+    clim = obs_climatology(zone_weather_obs(cfg))
+    pack = load_model(cfg, kind)
+    hl = (pack or {}).get("meta", {}).get("half_life", 0.0) or 0.0
+    rows, years = [], {}
+    for y in range(max(first_year, df.index.min().year + 3), df.index.max().year + 1):
+        tr, te = df[df.index.year < y], df[df.index.year == y]
+        if len(tr) < 730 or te.empty:
+            continue
+        m = _model().fit(tr[FEATS], tr["ratio"], sample_weight=_weights(tr.index, tr.index.max(), hl))
+        p = m.predict(te[FEATS]) * te["base"]
+        pc = m.predict(_clim_like(te, clim)[FEATS]) * te["base"]
+        e, ec = (p - te["peak_mw"]) / te["peak_mw"] * 100, (pc - te["peak_mw"]) / te["peak_mw"] * 100
+        years[str(y)] = {"n": int(len(te)), "mape": round(float(e.abs().mean()), 2), "bias": round(float(e.mean()), 2),
+                         "mape_clim": round(float(ec.abs().mean()), 2),
+                         "within2": round(float((e.abs() <= 2).mean() * 100), 1)}
+        for d, a, b, c in zip(te.index, te["peak_mw"], p, pc):
+            rows.append([f"{d:%Y-%m-%d}", round(float(a)), round(float(b)), round(float(c))])
+    bt = pd.DataFrame(rows, columns=["date", "actual", "pred", "pred_clim"])
+    monthly = {}
+    if len(bt):
+        bt["ym"] = bt["date"].str[:7]
+        g = bt.assign(e=(bt["pred"] - bt["actual"]).abs() / bt["actual"] * 100).groupby("ym")["e"].mean()
+        monthly = {k: round(float(v), 2) for k, v in g.items()}
+    out = {"kind": kind, "made": f"{datetime.now():%Y-%m-%d %H:%M}", "half_life": hl, "years": years,
+           "monthly": monthly, "daily": rows}
+    path = backtest_path(cfg, kind)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log.info("전력(%s) 백테스트: %s", kind, {k: v["mape"] for k, v in years.items()})
+    return out
 
 
 def latest(cfg, kind: str = "peak") -> dict | None:

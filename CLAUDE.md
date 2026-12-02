@@ -193,6 +193,8 @@ kwagent/
   하루 1요청, 5분 현재부하 c2 288개) 평균 → data/power/epsis_avg.csv(2017-01~, 공공데이터 시간별 파일과 0.2% 안 일치).
   power.py 모든 함수에 kind 인자(peak|avg), 표 접두어 power / power_avg, 모델 power_avg.joblib, reports/power_avg/.
   권역 몫은 하루 전체 사용량 기준(kepco_avgshare.csv, power_avg_regional.joblib). 시험 오차 1.96%, 일사량 효과 −273MW/MJ(최대전력 −125).
+- 실적 비교(power_check.html, 2026-12-02): 매일 낸 예측(1·3·7일 앞) vs 실적 + 백테스트(power.backtest: 2022~ 해마다 그 해 이전으로만 학습,
+  실제 날씨·평년 날씨 두 가지, reports/<p>/backtest.json, 재학습 때 갱신). static/power_check.js. 화면만 다시 올릴 땐 site.yml(수동).
 
 ## 할 일 (우선순위)
 **P0 — 첫 실운영**

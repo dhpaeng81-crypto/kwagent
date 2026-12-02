@@ -223,7 +223,7 @@ table.mgrid th.l{width:58px;font-size:12.5px}table.mgrid td{height:50px;border-w
 CSS = CSS.replace("/*METHODS*/", METHODS_CSS)
 CSS += """
 table.mt.pw td{font-variant-numeric:tabular-nums}table.mt.pw td .u{display:block;font-size:11px;color:var(--quiet);font-weight:400}
-table.mt.pw tr.we td{color:#8a939c}table.mt.pw tr.td td{background:#f1f6ff}.tg{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}table.mt.pw td.warm{color:#c9473b;font-weight:600}table.mt.pw td.cool{color:#2f6fd0;font-weight:600}
+table.mt.pw tr.we td{color:#8a939c}table.mheat td{font-size:12px;padding:5px 2px;text-align:center}table.mheat th{font-size:11.5px}.ysel{margin-bottom:8px}table.mt.pw tr.td td{background:#f1f6ff}.tg{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}table.mt.pw td.warm{color:#c9473b;font-weight:600}table.mt.pw td.cool{color:#2f6fd0;font-weight:600}
 table.mt.pw td.pos,table.mt td.pos{color:#1d7a46;font-weight:700}
 .card.legacy{background:#f6f8fb}.card.legacy>b{font-size:14.5px}.card.legacy .tiles{margin:8px 0 0}
 """
@@ -234,7 +234,7 @@ FONT = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
 
 
 STATIC = Path(__file__).parent / "static"
-ICON_FILES = ("chart.umd.min.js", "daily.js", "power.js", "sw.js", "push.js", "month.js", "verify.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+ICON_FILES = ("chart.umd.min.js", "daily.js", "power.js", "power_check.js", "sw.js", "push.js", "month.js", "verify.js", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
               "icon-maskable-512.png")
 ICON_HEAD = ('<link rel="icon" href="{root}favicon.svg" type="image/svg+xml">'
              '<link rel="icon" href="{root}favicon-32.png" sizes="32x32" type="image/png">'
@@ -268,7 +268,8 @@ _BUILT: str | None = None     # 이번 사이트 생성 시각 (version.json 과
 CATEGORIES = (
     ("weather", "기상", "index.html", (("daily", "index.html", "4주 일별"), ("month", "month.html", "1개월 전망"),
                                       ("archive", "archive.html", "지난 전망"), ("verify", "verification.html", "정확도"))),
-    ("power", "전력수요", "power.html", (("power", "power.html", "최대전력"), ("power_avg", "power_avg.html", "일평균"))),
+    ("power", "전력수요", "power.html", (("power", "power.html", "최대전력"), ("power_avg", "power_avg.html", "일평균"),
+                                         ("power_check", "power_check.html", "실적 비교"))),
 )
 
 
@@ -327,7 +328,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)chec
 REGION_JS = """<script>document.querySelectorAll('.seggroup').forEach(function(g){var bs=g.querySelectorAll('.seg button');
 bs.forEach(function(b){b.addEventListener('click',function(){bs.forEach(function(x){x.classList.toggle('on',x===b)});
 g.querySelectorAll(':scope>[data-k]').forEach(function(el){el.hidden=el.dataset.k!==b.dataset.k})})})});
-(function(){var b=document.querySelectorAll('.rtabs button');if(!b.length)return;
+(function(){var b=document.querySelectorAll('.rtabs:not(.ktabs) button');if(!b.length)return;
 var s=document.querySelectorAll('.rsec');function pick(r){var ok=false;b.forEach(function(x){if(x.dataset.r===r)ok=true});
 if(!ok)r=b[0].dataset.r;b.forEach(function(x){x.classList.toggle('on',x.dataset.r===r);x.setAttribute('aria-selected',x.dataset.r===r)});
 s.forEach(function(x){x.hidden=x.dataset.region!==r});try{localStorage.setItem('kw-region',r)}catch(e){}}
@@ -1101,6 +1102,11 @@ def build(cfg, store, out: str | Path | None = None) -> str:
         else:
             (site / page_name).write_text(_page(f"{label} 예측", f"<h1>{label} 예측</h1><div class='card'>아직 예측이 없습니다. "
                                                 "과거 실적을 받는 중이면 다음 실행부터 나옵니다.</div>", key), encoding="utf-8")
+    # 전력수요 실적 비교(매일 낸 예측 vs 실적, 과거 백테스트)
+    (site / "power_check.html").write_text(_page(f"예측과 실적 비교 · {APP_NAME}", power_site.check_body(cfg, store),
+                                                 "power_check"), encoding="utf-8")
+    power_site.check_excel(cfg, store, site / "power_check.xlsx")
+    rights.stamp_xlsx(site / "power_check.xlsx")
     # 홈 화면 추가용 아이콘·매니페스트
     for name in ICON_FILES:
         shutil.copy2(STATIC / name, site / name)
