@@ -225,7 +225,7 @@ table.mgrid th.l{width:58px;font-size:12.5px}table.mgrid td{height:50px;border-w
 CSS = CSS.replace("/*METHODS*/", METHODS_CSS)
 CSS += """
 table.mt.pw td{font-variant-numeric:tabular-nums}table.mt.pw td .u{display:block;font-size:11px;color:var(--quiet);font-weight:400}
-table.mt.pw tr.we td{color:#8a939c}table.mheat td{font-size:12px;padding:5px 2px;text-align:center}table.mheat th{font-size:11.5px}.ysel{margin-bottom:8px}table.mt.pw tr.td td{background:#f1f6ff}.tg{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}table.mt.pw td.warm{color:#c9473b;font-weight:600}table.mt.pw td.cool{color:#2f6fd0;font-weight:600}
+table.mt.pw tr.we td{color:#8a939c}.why{white-space:nowrap;font-size:11px!important}table.mheat td{font-size:12px;padding:5px 2px;text-align:center}table.mheat th{font-size:11.5px}.ysel{margin-bottom:8px}table.mt.pw tr.td td{background:#f1f6ff}.tg{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}table.mt.pw td.warm{color:#c9473b;font-weight:600}table.mt.pw td.cool{color:#2f6fd0;font-weight:600}
 table.mt.pw td.pos,table.mt td.pos{color:#1d7a46;font-weight:700}
 .card.legacy{background:#f6f8fb}.card.legacy>b{font-size:14.5px}.card.legacy .tiles{margin:8px 0 0}
 """

@@ -445,6 +445,51 @@ def correction(store, lead: int, window: int = 60, min_bias: int = 10, min_sprea
     return bias, spread, len(v)
 
 
+def explain(m, Xn: pd.DataFrame, r: pd.DataFrame, d, t50, t3, q50: float, normal: float, bias: float = 1.0) -> dict:
+    """평년 대비 차이(%)를 이유별로 나눔: 기온(평균·최고·최저·3일 평균) · 햇빛(일사량·운량) · 보정·기타(나머지).
+    평년 날씨에서 한 묶음씩 예측 날씨로 바꿔 넣어 그 묶음만의 효과를 잼(요일·공휴일·계절은 둘 다 같음)."""
+    q = {v: float(r.loc[r["var"] == v, "q50"].iloc[0]) for v in WX if (r["var"] == v).any()}
+    nm = {v: float(Xn[v].iloc[0]) for v in WX}
+    base_r = float(m.predict(Xn[FEATS])[0])
+
+    def swap(vs):
+        x = Xn.copy()
+        for v in vs:
+            if v in q:
+                x[v] = q[v]
+        x["srad_x"] = x["srad"] * solar_gw([d]) / 30.0
+        x["t_3d"] = x["temp"] - float(t50[d]) + float(t3[d]) if "temp" in vs else x["temp"]
+        return float(m.predict(x[FEATS])[0])
+
+    t_eff = (swap(("temp", "tmax", "tmin")) - base_r) / base_r * 100
+    s_eff = (swap(("srad", "cloud")) - base_r) / base_r * 100
+    total = (q50 - normal) / normal * 100
+    b_eff = (bias - 1) * 100
+    return {"total": round(total, 2), "temp": round(t_eff, 2), "sun": round(s_eff, 2), "bias": round(b_eff, 2),
+            "other": round(total - t_eff - s_eff - b_eff, 2),
+            "dt": round(q.get("temp", nm["temp"]) - nm["temp"], 1), "dsrad": round(q.get("srad", nm["srad"]) - nm["srad"], 1)}
+
+
+def why_text(w: dict | None, month: int, min_pct: float = 0.5, n: int = 2) -> str:
+    """'추움 +4.1% · 흐림 +0.8%' 같은 짧은 이유. 기온은 계절에 따라 말이 다름(겨울엔 추움/포근, 여름엔 더움/선선)."""
+    if not w:
+        return ""
+    warm_season = month in (5, 6, 7, 8, 9)
+    items = []
+    if w.get("dt") is not None:
+        if w["dt"] < 0:
+            word = "선선" if warm_season else "추움"
+        else:
+            word = "더움" if warm_season else "포근"
+        items.append((f"{word}({w['dt']:+.1f}°)", w["temp"]))
+    items.append(("흐림" if (w.get("dsrad") or 0) < 0 else "맑음", w["sun"]))
+    items.append(("보정", w.get("bias", 0.0)))
+    items.append(("불확실성", w["other"]))
+    items = [(k, v) for k, v in items if abs(v) >= min_pct]
+    items.sort(key=lambda kv: -abs(kv[1]))
+    return " · ".join(f"{k} {v:+.1f}%" for k, v in items[:n]) or "평년과 거의 같은 날씨"
+
+
 def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None = None,
              kind: str = "peak") -> dict | None:
     _store(store, kind)
@@ -494,11 +539,12 @@ def forecast(cfg, store, issue: date | None = None, actual: pd.DataFrame | None 
         Xn["srad_x"] = Xn["srad"] * solar_gw([d]) / 30.0
         Xn["t_3d"] = Xn["temp"]
         normal = float(m.predict(Xn[FEATS])[0] * base[d])
+        why = explain(m, Xn, r, d, t50, t3, q50, normal, bias)
         row = {"issue": str(issue), "date": d, "lead": lead, "q10": q10, "q50": q50, "q90": q90, "med_raw": med_raw,
                "normal": normal, "bias": bias, "spread": spread, "base": float(base[d]), "model": meta["trained"]}
         store._upsert(f"{_p(kind)}_forecasts", row)
         dd = pd.Timestamp(d)
-        days.append({**row, "label": f"{dd.month}.{dd.day}({WEEKDAY[dd.dayofweek]})",
+        days.append({**row, "why": why, "label": f"{dd.month}.{dd.day}({WEEKDAY[dd.dayofweek]})",
                      "hol": bool(cal.loc[dd, "hol"]), "dow": int(cal.loc[dd, "dow"]), "nver": nv})
     store.commit()
     recent = pk[pk.index > pd.Timestamp(issue) - pd.Timedelta(days=15)]
