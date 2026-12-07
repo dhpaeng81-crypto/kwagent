@@ -87,7 +87,8 @@ def test_end_to_end_offline(cfg):
     import pandas as pd
     xl = pd.read_excel(s / f"forecast_{result['issue']}.xlsx", sheet_name=None)
     assert {"전국 확률", "전국 강수형태", "수도권 확률", "충청 확률", "호남 확률", "경상 강수형태", "설명"} <= set(xl) and len(xl["전국 강수형태"]) == 4
-    index = (s / "index.html").read_text(encoding="utf-8")
+    assert "한눈에 요약" in (s / "index.html").read_text(encoding="utf-8")      # 첫 화면 = 요약
+    index = (s / "daily.html").read_text(encoding="utf-8")
     assert "2주 일별 예측" in index and 'rel="apple-touch-icon"' in index
     # 저작권·AI 수집 거부
     assert 'content="index, follow, noai, noimageai"' in index and 'tdm-reservation' in index and "All rights reserved" in index

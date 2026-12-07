@@ -1,7 +1,7 @@
 """정적 웹사이트 생성: reports/*.json + 검증 기록 → site/ (GitHub Pages 로 배포).
 
 site/
-  index.html            2주 일별 예측 (기본 화면; daily.html 도 같은 내용 — 옛 주소용)
+  index.html            요약(첫 화면, 2026-12-07~; summary.html 같은 내용). 4주 일별은 daily.html
   month.html            최신 1개월 전망 (전 영역)
   f/<발표일>.html        과거 전망 각각
   archive.html          지난 전망 목록
@@ -270,8 +270,8 @@ _BUILT: str | None = None     # 이번 사이트 생성 시각 (version.json 과
 
 # 큰 묶음 두 개(2026-11-29 사용자 요청): 기상 · 전력수요. 묶음마다 아래 줄에 세부 탭
 CATEGORIES = (
-    ("summary", "요약", "summary.html", (("summary", "summary.html", "한눈에 요약"),)),
-    ("weather", "기상", "index.html", (("daily", "index.html", "4주 일별"), ("month", "month.html", "1개월 전망"),
+    ("summary", "요약", "index.html", (("summary", "index.html", "한눈에 요약"),)),
+    ("weather", "기상", "daily.html", (("daily", "daily.html", "4주 일별"), ("month", "month.html", "1개월 전망"),
                                       ("archive", "archive.html", "지난 전망"), ("verify", "verification.html", "정확도"))),
     ("power", "전력수요", "power.html", (("power", "power.html", "최대전력"), ("power_avg", "power_avg.html", "일평균"),
                                          ("power_check", "power_check.html", "실적 비교"))),
@@ -1095,8 +1095,7 @@ def build(cfg, store, out: str | Path | None = None) -> str:
         body = "<h1>일별 예측</h1><div class='card'>아직 일별 예측이 없습니다. 매일 아침 6시 40분에 만들어집니다.</div>"
     ndays = max((len(rd["days"]) for rd in latest["regions"].values()), default=14) if dailies else 14
     page = _page(f"{'4주' if ndays > 14 else '2주'} 일별 예측 · {APP_NAME}", body, "daily")
-    for name in ("index.html", "daily.html"):          # 기본 화면 = 2주 일별 (daily.html 은 옛 주소)
-        (site / name).write_text(page, encoding="utf-8")
+    (site / "daily.html").write_text(page, encoding="utf-8")   # 2026-12-07 부터 첫 화면은 요약(index.html)
     # 전력수요: 최대전력(power.html)·일평균(power_avg.html), 최신 1개씩
     from . import power as _pw, power_site
     for kind, page_name, key in (("peak", "power.html", "power"), ("avg", "power_avg.html", "power_avg")):
@@ -1114,8 +1113,9 @@ def build(cfg, store, out: str | Path | None = None) -> str:
                                                 "과거 실적을 받는 중이면 다음 실행부터 나옵니다.</div>", key), encoding="utf-8")
     # 요약(기상·전력 핵심 한 화면)
     from . import summary_site
-    (site / "summary.html").write_text(_page(f"한눈에 요약 · {APP_NAME}", summary_site.body(cfg, store), "summary"),
-                                       encoding="utf-8")
+    spage = _page(f"한눈에 요약 · {APP_NAME}", summary_site.body(cfg, store), "summary")
+    for name in ("index.html", "summary.html"):        # 첫 화면 = 요약 (summary.html 은 같은 내용)
+        (site / name).write_text(spage, encoding="utf-8")
     # 전력수요 실적 비교(매일 낸 예측 vs 실적, 과거 백테스트)
     (site / "power_check.html").write_text(_page(f"예측과 실적 비교 · {APP_NAME}", power_site.check_body(cfg, store),
                                                  "power_check"), encoding="utf-8")

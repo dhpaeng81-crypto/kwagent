@@ -12,7 +12,7 @@
   월간 통계모델은 새 권역용이 없으면 weekly.yml 이 train 함. 11-26 1개월 전망엔 month-regions.yml(수동, deploy/add_regions_month.py)로
   새 권역을 더함(11-29 자료로 재계산, regions_note). 정확도 탭은 현재 6권역 고정, 옛 중부 성적은 수도권·강원·충청 위 '지난 기록' 칸.
 - 앱 이름(2026-11-29): **기상·전력 인사이트**(홈 화면 '기상·전력', site.APP_NAME), 아이콘 구름+번개(static/icon.svg → mkicons.js).
-  메뉴(site.CATEGORIES): 요약(summary.html, summary_site.py — 내일 날씨·권역·전력·4주·최근 성적 카드, PC 는 12칸 격자로 가로를 꽉 채움) / 기상(4주 일별·1개월 전망·지난 전망·정확도) / 전력수요(최대전력 power.html·일평균 power_avg.html).
+  메뉴(site.CATEGORIES): 요약(첫 화면 index.html = summary.html, summary_site.py — 구역 3개: 기상(내일·권역·4주) / 전력수요 / 예측 모델(최근 성적·어떻게 예측하나 MODELS — 방법 바꾸면 같이 고칠 것), PC 는 12칸 격자로 가로를 꽉 채움) / 기상(4주 일별·1개월 전망·지난 전망·정확도) / 전력수요(최대전력 power.html·일평균 power_avg.html).
 - 알림(2026-12-01): ntfy 앱. kwagent/notify.py(표준 라이브러리만) → daily.yml·weekly.yml 의 notify 작업(배포 뒤), 수동 시험은 notify.yml.
   주제 이름은 GitHub 비밀값 NTFY_TOPIC(사용자가 직접 등록 — 자동 등록은 막힘). 없으면 조용히 건너뜀.
   + 앱(웹) 푸시: 머리 종 버튼(static/push.js) → 서비스 워커 sw.js → 구독 JSON 을 ntfy 공개 접수함(webpush.INBOX)에 POST →
@@ -152,7 +152,7 @@ kwagent/
 - 개선 루프: 매일 `daily_verification` 에 채점 → 같은 모델·변수·예보일(±1일) 최근 60건 중 10건 이상이면
   편향 보정(기온·운량·일사량 차감, 강수 비율 0.5~2). 표 `daily_forecasts.mean_raw` 를 지우지 말 것.
 - 저장소 표 `daily_forecasts`, `daily_verification` 은 CREATE IF NOT EXISTS 로 추가(기존 DB 자동 이행).
-- 웹사이트: index.html = 2주 일별(2026-11-24 사용자 요청으로 기본 화면), 1개월은 month.html. 모바일 홈 화면 추가용 manifest·아이콘 포함.
+- 웹사이트: daily.html = 4주 일별(11-24~12-06 엔 index.html 이 이것, 12-07 부터 첫 화면은 요약), 1개월은 month.html. 모바일 홈 화면 추가용 manifest·아이콘 포함.
   **디자인 원칙(2026-11-24 사용자 승인)**: 빽빽하지 않게 — 맨 위에 결론(한눈에 요약), 그래프는 버튼으로 골라 보기(_seg_card),
   표·설명·해설은 접기(_fold, details.about). 내용은 줄이지 않고 '먼저 보이는 것'과 '눌러서 보는 것'을 나눈다.
   일별 화면은 변수별 카드 4개(기온·강수·운량·일사량) 대화형 그래프(마우스 올리면 수치) + 표 + '엑셀로 받기'
