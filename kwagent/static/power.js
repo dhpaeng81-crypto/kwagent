@@ -78,3 +78,12 @@
     draw();
   }
 })();
+
+// 이유 알약을 누르면 자세한 설명(휴대폰은 마우스 올리기가 없어서)
+document.addEventListener("click", (e) => {
+  const p = e.target.closest(".wp[title]");
+  if (!p) return;
+  let t = document.getElementById("kwToast");
+  if (!t) { t = document.createElement("div"); t.id = "kwToast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.textContent = p.title; t.className = "show"; clearTimeout(t._t); t._t = setTimeout(() => { t.className = ""; }, 4000);
+});

@@ -470,6 +470,28 @@ def explain(m, Xn: pd.DataFrame, r: pd.DataFrame, d, t50, t3, q50: float, normal
             "dt": round(q.get("temp", nm["temp"]) - nm["temp"], 1), "dsrad": round(q.get("srad", nm["srad"]) - nm["srad"], 1)}
 
 
+def why_items(w: dict | None, month: int, min_pct: float = 0.5, n: int = 2) -> list[dict]:
+    """이유 목록(큰 것부터): {key, word, pct, tip}. key 는 그림 고르기용(cold·warm·hot·cool·cloud·sun·adj·unc)."""
+    if not w:
+        return []
+    warm_season = month in (5, 6, 7, 8, 9)
+    dt = w.get("dt") or 0.0
+    if dt < 0:
+        tk, tw = ("cool", "선선") if warm_season else ("cold", "추움")
+    else:
+        tk, tw = ("hot", "더움") if warm_season else ("warm", "포근")
+    sky = (w.get("dsrad") or 0) < 0
+    out = [{"key": tk, "word": tw, "pct": w["temp"],
+            "tip": f"기온이 평년보다 {abs(dt):.1f}°C {'낮음' if dt < 0 else '높음'} → 수요 {w['temp']:+.1f}%"},
+           {"key": "cloud" if sky else "sun", "word": "흐림" if sky else "맑음", "pct": w["sun"],
+            "tip": f"일사량 평년보다 {abs(w.get('dsrad') or 0):.1f} MJ/m² {'적음(태양광 ↓)' if sky else '많음(태양광 ↑)'} → 수요 {w['sun']:+.1f}%"},
+           {"key": "adj", "word": "보정", "pct": w.get("bias", 0.0), "tip": f"최근 채점으로 고친 치우침 {w.get('bias', 0.0):+.1f}%"},
+           {"key": "unc", "word": "불확실", "pct": w["other"], "tip": f"날씨 예측 폭·모델 오차 몫 {w['other']:+.1f}%"}]
+    out = [x for x in out if abs(x["pct"]) >= min_pct]
+    out.sort(key=lambda x: -abs(x["pct"]))
+    return out[:n]
+
+
 def why_text(w: dict | None, month: int, min_pct: float = 0.5, n: int = 2) -> str:
     """'추움 +4.1% · 흐림 +0.8%' 같은 짧은 이유. 기온은 계절에 따라 말이 다름(겨울엔 추움/포근, 여름엔 더움/선선)."""
     if not w:

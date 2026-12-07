@@ -16,9 +16,23 @@ def _pct(a, b):
     return (a - b) / b * 100
 
 
+# 이유 알약: 그림 + 짧은 말 + 화살표·숫자(수요에 주는 영향 %). 빨강 = 수요 ↑, 파랑 = 수요 ↓, 자세한 건 눌러 보기(title)
+WHY_ICON = {"cold": "🌡️", "warm": "🌡️", "hot": "🌡️", "cool": "🌡️", "cloud": "☁️", "sun": "☀️", "adj": "⚙️", "unc": "❔"}
+
+
+def pills(items: list[dict]) -> str:
+    if not items:
+        return ""
+    out = []
+    for it in items:
+        up = it["pct"] > 0
+        out.append(f"<span class='wp {'up' if up else 'dn'}' title='{it['tip']}'><i>{WHY_ICON[it['key']]}</i>{it['word']}"
+                   f"<b>{'▲' if up else '▼'}{abs(it['pct']):.0f}</b></span>")
+    return "<span class='wps'>" + "".join(out) + "</span>"
+
+
 def _why(x: dict) -> str:
-    t = P.why_text(x.get("why"), int(x["date"][5:7]))
-    return f"<span class='u why'>{t}</span>" if t else ""
+    return pills(P.why_items(x.get("why"), int(x["date"][5:7])))
 
 
 def _why_sum(ds: list[dict]) -> dict | None:
@@ -61,10 +75,10 @@ def body(res: dict, store) -> str:
         p = _pct(sum(x["q50"] for x in w1), sum(x["normal"] for x in w1))
         word, cls = _word(p)
         ws = _why_sum(w1)
-        reason = P.why_text(ws, int(w1[0]["date"][5:7]), n=3) if ws else ""
+        reason = pills(P.why_items(ws, int(w1[0]["date"][5:7]), n=3)) if ws else ""
         heads.append((cls, f"이번 주 {L}는 {word} <span class='q'>(평균 {p:+.1f}%)</span>"))
         if reason:
-            heads.append(("", f"평년과 다른 이유: {reason}"))
+            heads.append(("", f"이유 {reason}"))
     if near:
         top = max(near, key=lambda x: x["q50"])
         heads.append(("warm" if top["q50"] > top["normal"] * 1.03 else "",
@@ -93,8 +107,7 @@ def body(res: dict, store) -> str:
         top = max(w, key=lambda x: x["q50"])
         wk_rows.append(f"<tr><td class='l'>{k // 7 + 1}주<span class='u'>{w[0]['label'].split('(')[0]}~</span></td>"
                        f"<td>{GW(sum(x['q50'] for x in w) / len(w))}</td><td>{GW(top['q50'])}<span class='u'>{top['label']}</span></td>"
-                       f"<td class='{cls}'>{p:+.1f}%" + (f"<span class='u why'>{P.why_text(_why_sum(w), int(w[0]['date'][5:7]))}</span>"
-                                                          if _why_sum(w) else "") + "</td></tr>")
+                       f"<td class='{cls}'>{p:+.1f}%" + (pills(P.why_items(_why_sum(w), int(w[0]['date'][5:7]))) if _why_sum(w) else "") + "</td></tr>")
     weeks = ("<h3 class='sec'>주별 요약 <span class='q'>· GW</span></h3><div class='card tbl'><table class='mt pw'>"
              "<tr><th class='l'>주</th><th>평균</th><th>가장 높은 날</th><th>평년 대비</th></tr>"
              + "".join(wk_rows) + "</table><p class='note'>평년 = 같은 요일·공휴일 조건에 평년 날씨를 넣은 값</p></div>")
@@ -110,7 +123,9 @@ def body(res: dict, store) -> str:
         f"<td><b>{GW(x['q50'])}</b></td><td>{GW(x['q10'])}~{GW(x['q90'])}</td><td>{GW(x['normal'])}</td>"
         f"<td>{_pct(x['q50'], x['normal']):+.1f}%{_why(x)}</td></tr>" for x in near)
     parts.append("<h3 class='sec'>날짜별 <span class='q'>· " + ("오늘(어제 발표한 예측)과 " if today else "")
-                 + "1~14일, GW · 평년 대비 아래 작은 글씨 = 주된 이유</span></h3>"
+                 + "1~14일, GW</span></h3><p class='note wleg'>평년 대비 아래 = 주된 이유와 수요에 준 영향(%) · "
+                 "<span class='wp up'><b>▲</b></span> 수요를 늘림 <span class='wp dn'><b>▼</b></span> 줄임 · "
+                 "🌡️기온(추움·포근) ☁️흐림 ☀️맑음 ⚙️보정 ❔불확실 · 누르면 자세히</p>"
                  "<div class='card tbl'><table class='mt pw'><tr><th class='l'>날짜</th><th>예측</th><th>범위(10~90%)</th>"
                  f"<th>평년</th><th>평년 대비</th></tr>{rows}</table></div>")
     # 4) 스스로 고치기: 모델 기록 + 채점
