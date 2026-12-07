@@ -209,7 +209,7 @@ table.mgrid td{height:58px}
 .wrap{padding:0 14px}
 header .wrap{height:56px;gap:6px}
 header a.brand{font-size:15.5px;white-space:nowrap;gap:6px}header a.brand img{width:24px;height:24px}
-.cats a{padding:5px 11px;font-size:13.5px}.bn{display:none}.bell{width:32px;height:32px;margin-left:4px}.rf span{display:none}.rf{padding:6px 8px}
+.cats a{padding:5px 9px;font-size:13.5px}.bn{display:none}.brand .bt{display:none}.bell{width:32px;height:32px;margin-left:4px}.rf span{display:none}.rf{padding:6px 8px}
 .subnav a{padding:9px 10px;font-size:14px}.subnav nav{-webkit-overflow-scrolling:touch}
 h1{font-size:22px;margin-top:20px}.sub{font-size:13px}
 .card{padding:12px 8px}.card.tbl{padding:4px 4px}
@@ -223,6 +223,8 @@ table.mgrid th.l{width:58px;font-size:12.5px}table.mgrid td{height:50px;border-w
 }
 """
 CSS = CSS.replace("/*METHODS*/", METHODS_CSS)
+from .summary_site import CSS as _SUMMARY_CSS  # noqa: E402
+CSS += _SUMMARY_CSS
 CSS += """
 table.mt.pw td{font-variant-numeric:tabular-nums}table.mt.pw td .u{display:block;font-size:11px;color:var(--quiet);font-weight:400}
 table.mt.pw tr.we td{color:#8a939c}.wps{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:3px}.wp{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;line-height:1;padding:3px 6px 3px 5px;border-radius:999px;white-space:nowrap;font-weight:500;cursor:help}.wp i{font-style:normal;font-size:11px}.wp b{font-weight:700;margin-left:2px}.wp.up{background:#fdecea;color:#b33a2f}.wp.dn{background:#e8f0fd;color:#2357a8}.heads .wps{display:inline-flex;margin:0 0 0 4px;justify-content:flex-start}.wleg{margin:-4px 0 8px}.wleg .wp{padding:2px 5px}table.mheat td{font-size:12px;padding:5px 2px;text-align:center}table.mheat th{font-size:11.5px}.ysel{margin-bottom:8px}table.mt.pw tr.td td{background:#f1f6ff}.tg{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}table.mt.pw td.warm{color:#c9473b;font-weight:600}table.mt.pw td.cool{color:#2f6fd0;font-weight:600}
@@ -268,6 +270,7 @@ _BUILT: str | None = None     # 이번 사이트 생성 시각 (version.json 과
 
 # 큰 묶음 두 개(2026-11-29 사용자 요청): 기상 · 전력수요. 묶음마다 아래 줄에 세부 탭
 CATEGORIES = (
+    ("summary", "요약", "summary.html", (("summary", "summary.html", "한눈에 요약"),)),
     ("weather", "기상", "index.html", (("daily", "index.html", "4주 일별"), ("month", "month.html", "1개월 전망"),
                                       ("archive", "archive.html", "지난 전망"), ("verify", "verification.html", "정확도"))),
     ("power", "전력수요", "power.html", (("power", "power.html", "최대전력"), ("power_avg", "power_avg.html", "일평균"),
@@ -281,7 +284,7 @@ def _page(title: str, body: str, active: str, root: str = "") -> str:
     cats = "".join(f'<a href="{root}{href}" class="{"on" if cat and key == cat[0] else ""}">{name}</a>'
                    for key, name, href, _ in CATEGORIES)
     sub = ""
-    if cat:
+    if cat and len(cat[3]) > 1:
         sub = ('<div class="subnav"><nav class="wrap">' + "".join(
             f'<a href="{root}{href}" class="{"on" if key == active else ""}">{name}</a>' for key, href, name in cat[3])
             + "</nav></div>")
@@ -290,7 +293,7 @@ def _page(title: str, body: str, active: str, root: str = "") -> str:
 {ICON_HEAD.format(root=root)}{rights.HEAD_META}
 <meta name="kw-built" content="{built}"><meta name="kw-vapid" content="{VAPID_PUBLIC}"><meta name="kw-inbox" content="{INBOX}">
 <style>{CSS}</style></head><body><header><div class="wrap"><a class="brand" href="{root}index.html">
-<img src="{root}favicon.svg" alt="" width="28" height="28">기상·전력<span class="bn"> 인사이트</span></a><div class="cats">{cats}</div>
+<img src="{root}favicon.svg" alt="" width="28" height="28"><span class="bt">기상·전력<span class="bn"> 인사이트</span></span></a><div class="cats">{cats}</div>
 <button type="button" class="bell" data-root="{root}" aria-label="새 자료 알림" title="새 자료 알림 받기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button>
 <button type="button" class="rf" data-root="{root}" aria-label="새 자료 확인" title="새 자료 확인 · {built} 갱신"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>새로고침</span></button>
 </div></header>{sub}<main class="wrap">{body}</main>{REGION_JS}{REFRESH_JS}<script src="{root}push.js" defer></script>
@@ -1109,6 +1112,10 @@ def build(cfg, store, out: str | Path | None = None) -> str:
         else:
             (site / page_name).write_text(_page(f"{label} 예측", f"<h1>{label} 예측</h1><div class='card'>아직 예측이 없습니다. "
                                                 "과거 실적을 받는 중이면 다음 실행부터 나옵니다.</div>", key), encoding="utf-8")
+    # 요약(기상·전력 핵심 한 화면)
+    from . import summary_site
+    (site / "summary.html").write_text(_page(f"한눈에 요약 · {APP_NAME}", summary_site.body(cfg, store), "summary"),
+                                       encoding="utf-8")
     # 전력수요 실적 비교(매일 낸 예측 vs 실적, 과거 백테스트)
     (site / "power_check.html").write_text(_page(f"예측과 실적 비교 · {APP_NAME}", power_site.check_body(cfg, store),
                                                  "power_check"), encoding="utf-8")
