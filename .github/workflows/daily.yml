@@ -38,15 +38,28 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.c.outputs.skip }}
+      refill: ${{ steps.c.outputs.refill }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-          sparse-checkout: reports/daily
+          sparse-checkout: |
+            reports/daily
+            data/power
       - id: c
+        # 예약 실행 규칙(2026-12-15): GitHub 예약이 8~12시간 늦게 와서 자정~새벽에 돌면, 어제 최대전력 실적(EPSIS)이
+        # 아직 안 나와 그래프에 빠졌음. → 06시 전 예약 실행은 건너뜀. 오늘 예측이 있어도 어제 최대전력 실적이
+        # 없으면 다시 돌려 실적을 채움(예비 시각들이 그 역할).
         run: |
-          if [ -n "${{ github.event.schedule }}" ] && [ -f "reports/daily/daily_$(date +%F).json" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"; echo "오늘($(date +%F)) 예측은 이미 있음 — 건너뜀"
+          [ -z "${{ github.event.schedule }}" ] && exit 0
+          today=$(date +%F); yday=$(date -d yesterday +%F); hour=$(date +%-H)
+          if [ "$hour" -lt 6 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"; echo "새벽(${hour}시) 예약 실행 — 어제 실적이 아직 없어 건너뜀"; exit 0
+          fi
+          if [ -f "reports/daily/daily_${today}.json" ] && grep -q "^${yday}," data/power/epsis_daily.csv; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"; echo "오늘(${today}) 예측과 어제 실적이 이미 있음 — 건너뜀"
+          elif [ -f "reports/daily/daily_${today}.json" ]; then
+            echo "refill=true" >> "$GITHUB_OUTPUT"; echo "어제 최대전력 실적이 없어 다시 돌림(알림은 안 보냄)"
           fi
 
   daily:
@@ -130,8 +143,8 @@ jobs:
 
   # 새 자료 알림(ntfy 앱, 비밀값 NTFY_TOPIC). 사이트 배포가 끝난 뒤 보냄
   notify:
-    needs: [daily, deploy]
-    if: always() && needs.daily.result == 'success'
+    needs: [check, daily, deploy]
+    if: always() && needs.daily.result == 'success' && needs.check.outputs.refill != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
