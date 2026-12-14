@@ -44,7 +44,10 @@
       data: { labels: R.map((r) => r[0].slice(5).replace("-", ".")), datasets: [
         { label: "실적", data: R.map((r) => gw(r[1])), borderColor: "#1f2937", borderWidth: 1.4, pointRadius: 0 },
         { label: "백테스트 예측", data: R.map((r) => gw(r[2])), borderColor: "#2f6fdb", borderWidth: 1.4, pointRadius: 0 },
-        { label: "평년 날씨로 예측", data: R.map((r) => gw(r[3])), borderColor: "#9aa3ac", borderDash: [4, 3], borderWidth: 1, pointRadius: 0 } ] },
+        { label: "평년 날씨로 예측", data: R.map((r) => gw(r[3])), borderColor: "#9aa3ac", borderDash: [4, 3], borderWidth: 1, pointRadius: 0 } ]
+        .concat(R.length && R[0].length > 5 ? [
+          { label: "7일 전", data: R.map((r) => gw(r[4])), borderColor: "#e08a1e", borderWidth: 1.2, pointRadius: 0, hidden: true },
+          { label: "14일 전", data: R.map((r) => gw(r[5])), borderColor: "#8a5cc7", borderWidth: 1.2, pointRadius: 0, hidden: true } ] : []) },
       options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
         scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: narrow ? 6 : 12 } },
                   y: { title: { display: !narrow, text: "GW" }, grid: { color: "#eef0f3" } } },
@@ -54,8 +57,22 @@
             footer: (it) => { const r = R[it[0].dataIndex]; return `오차 ${((r[2] - r[1]) / r[1] * 100).toFixed(1)}%`; } } } } } });
   }
 
+  function leadChart(kind) {
+    const c = document.getElementById("c-lead-" + kind), Y = (D[kind] || {}).lead;
+    if (!c || !Y || charts["lead" + kind] || !c.offsetParent) return;
+    const ys = Object.keys(Y).sort();
+    const S = [["하루 전", "#2f6fdb"], ["7일 전", "#e08a1e"], ["14일 전", "#8a5cc7"], ["평년 날씨", "#b4bcc4"]];
+    charts["lead" + kind] = new Chart(c, { type: "bar",
+      data: { labels: ys, datasets: S.map(([n, col], i) => ({ label: n, data: ys.map((y) => Y[y][i]), backgroundColor: col, borderRadius: 3 })) },
+      options: { responsive: true, maintainAspectRatio: false, animation: false,
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { display: !narrow, text: "평균 오차 %" }, grid: { color: "#eef0f3" } } },
+        plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: { ...tip, callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw.toFixed(2)}%` } } } } });
+  }
+
   function draw(kind) {
     opsChart(kind);
+    leadChart(kind);
     const on = document.querySelector(`.ysel[data-kind="${kind}"] button.on`);
     if (on && !charts["bt" + kind]) btChart(kind, on.dataset.y);
   }

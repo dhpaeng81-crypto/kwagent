@@ -273,6 +273,46 @@ def _ops(store, kind: str) -> pd.DataFrame:
     return v
 
 
+def _lead_panel(kind: str, L: str, bt: dict, v: pd.DataFrame) -> str:
+    """예보일별 백테스트(2026-12-15 사용자 요청): 하루 전·7일 전·14일 전에 예측했다면의 평균 오차."""
+    from .site import _fold
+    ys = {y: r for y, r in bt["years"].items() if "mape7" in r}
+    if not ys:
+        return ""
+    y0 = max(ys)
+    r0 = ys[y0]
+    sk = bt.get("leads", {})
+    tiles = ("<div class='tiles'>"
+             f"<div class='tile'><b>{r0['mape']:.1f}%</b><span>하루 전<br>(날씨 거의 정확)</span></div>"
+             f"<div class='tile'><b>{r0['mape7']:.1f}%</b><span>7일 전</span></div>"
+             f"<div class='tile'><b>{r0['mape14']:.1f}%</b><span>14일 전</span></div>"
+             f"<div class='tile'><b>{r0['mape_clim']:.1f}%</b><span>날씨 예측 없이<br>(평년 날씨)</span></div></div>")
+    ops = []
+    for lead in (7, 14):
+        g = v[v["lead"] == lead] if not v.empty else v
+        if len(g):
+            ops.append(f"{lead}일 전 예측 {len(g)}건 평균 오차 <b>{g['err_pct'].abs().mean():.1f}%</b>")
+    ops_line = (f"<p class='note'>실제 운영 기록(매일 낸 예측, 아직 짧음): {' · '.join(ops)}</p>" if ops else "")
+    rows = "".join(f"<tr><td class='l'>{y}{' (진행 중)' if y == max(bt['years']) else ''}</td><td><b>{r['mape']:.2f}%</b></td>"
+                   f"<td>{r['mape7']:.2f}%</td><td>{r['mape14']:.2f}%</td><td>{r['mape_clim']:.2f}%</td>"
+                   f"<td>{r['within2']:.0f}% · {r['within2_7']:.0f}% · {r['within2_14']:.0f}%</td></tr>" for y, r in ys.items())
+    table = ("<table class='mt pw'><tr><th class='l'>해</th><th>하루 전</th><th>7일 전</th><th>14일 전</th><th>평년 날씨</th>"
+             "<th>±2% 안<span class='u'>하루·7일·14일</span></th></tr>" + rows + "</table>")
+    kt = lambda L_, g: (sk.get(str(L_)) or sk.get(L_) or {}).get(g, {})  # noqa: E731
+    how = ("각 해를 그 해 이전 자료로만 학습한 모델로 맞혀 봤습니다. 7일·14일 앞 예측의 날씨는 실제 날씨에 그 예보일만큼의 "
+           "날씨 예측 오차를 섞어 만들었고(10번 돌린 평균), 오차 크기는 '평년값으로 찍을 때 오차'의 "
+           f"기온 {kt(7, 't').get('k', 0) * 100:.0f}%·일사량 {kt(7, 's').get('k', 0) * 100:.0f}%(7일 전), "
+           f"기온 {kt(14, 't').get('k', 0) * 100:.0f}%·일사량 {kt(14, 's').get('k', 0) * 100:.0f}%(14일 전)로 잡았습니다 — "
+           "기상 예측 일반 성적에서 출발해 우리 기상예측 채점이 쌓일수록 그 값으로 옮겨 갑니다. "
+           "전력 모델의 기준값(한 달 전까지 1년 평균)은 30일 앞까지 이미 아는 값이라 예보일에 따라 달라지는 건 날씨뿐입니다.")
+    return (f"<h3 class='sec'>예보일별 백테스트 <span class='q'>· {L}, 하루 전 · 7일 전 · 14일 전에 예측했다면</span></h3>"
+            + tiles + f"<p class='note'>{y0}년{' (진행 중)' if y0 == max(bt['years']) else ''} 평균 오차 · 날짜가 멀수록 날씨 예측이 "
+            "흐려져 오차가 커지고, 14일 전쯤이면 평년 날씨로 찍는 것에 가까워집니다.</p>" + ops_line
+            + f"<div class='card chartcard'><div class='cbox'><canvas id='c-lead-{kind}' aria-label='{L} 예보일별 오차'></canvas></div>"
+            "<p class='note'>해마다 평균 오차(%) · 낮을수록 좋음</p></div>"
+            + _fold("해마다 표와 계산 방법", table + f"<p class='note'>{how}</p>"))
+
+
 def check_body(cfg, store) -> str:
     from .site import _fold
     parts = ["<div class='phead'><div><h1>예측과 실적 비교</h1><p class='meta'>전력거래소 실적과 맞춰 본 기록 · "
@@ -343,8 +383,12 @@ def check_body(cfg, store) -> str:
                        "<div class='gcol'><div class='card'>" + mtable + "</div></div></div>"
                        f"<div class='card chartcard'><div class='seg ysel' data-kind='{kind}'>{years_btn}</div>"
                        f"<div class='cbox'><canvas id='c-bt-{kind}' aria-label='{L} 백테스트'></canvas></div>"
-                       "<p class='note'>검은 선 = 실적 · 파란 선 = 백테스트 예측(실제 날씨) · 회색 점선 = 평년 날씨로 예측</p></div>")
+                       "<p class='note'>검은 선 = 실적 · 파란 선 = 백테스트 예측(실제 날씨) · 회색 점선 = 평년 날씨로 예측 · "
+                       "7일 전·14일 전 선은 범례를 눌러 켜기</p></div>")
             data.setdefault(kind, {})["bt"] = bt["daily"]
+            sec.append(_lead_panel(kind, L, bt, v))
+            if any("mape7" in r for r in ys.values()):
+                data[kind]["lead"] = {y: [r["mape"], r.get("mape7"), r.get("mape14"), r["mape_clim"]] for y, r in ys.items()}
         sec.append("</section>")
         parts.append("".join(sec))
     parts.append(methods_block("power"))
@@ -368,6 +412,7 @@ def check_excel(cfg, store, path: Path) -> Path:
             bp = P.backtest_path(cfg, kind)
             if bp.exists():
                 bt = json.loads(bp.read_text(encoding="utf-8"))
-                pd.DataFrame(bt["daily"], columns=["날짜", "실적(MW)", "백테스트 예측(MW)", "평년 날씨 예측(MW)"]
+                cols = ["날짜", "실적(MW)", "백테스트 예측(MW)", "평년 날씨 예측(MW)", "7일 전 예측(MW)", "14일 전 예측(MW)"]
+                pd.DataFrame(bt["daily"], columns=cols[:len(bt["daily"][0])] if bt["daily"] else cols
                              ).to_excel(w, sheet_name=f"{L} 백테스트", index=False)
     return path

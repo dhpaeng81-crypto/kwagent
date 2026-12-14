@@ -673,9 +673,9 @@ def run_kind(agent, kind: str, issue: date | None = None, retrain_days: int = 7)
     pack = load_model(cfg, kind)
     if pack is None or (datetime.now() - datetime.strptime(pack["meta"]["trained"], "%Y-%m-%d %H:%M")).days >= retrain_days:
         train(cfg, store, actual, kind)
-        backtest(cfg, actual, kind)            # 재학습 때마다 백테스트도 새로
-    elif not backtest_path(cfg, kind).exists():
-        backtest(cfg, actual, kind)
+        backtest(cfg, actual, kind, store=store)            # 재학습 때마다 백테스트도 새로
+    elif not backtest_path(cfg, kind).exists() or '"leads"' not in backtest_path(cfg, kind).read_text(encoding="utf-8"):
+        backtest(cfg, actual, kind, store=store)
     # 처음 돌 때: 저장된 지난 일별 기상예측(최근 14개 발표)으로 소급 예측 → 바로 채점이 시작되게
     if store.df(f"SELECT COUNT(*) n FROM {_p(kind)}_forecasts")["n"].iloc[0] == 0:
         past = store.df("SELECT DISTINCT issue FROM daily_forecasts WHERE source='combined' ORDER BY issue DESC LIMIT 15")
@@ -691,12 +691,65 @@ def backtest_path(cfg, kind: str = "peak") -> Path:
     return cfg.path("reports") / _p(kind) / "backtest.json"
 
 
-def backtest(cfg, actual: pd.DataFrame | None = None, kind: str = "peak", first_year: int = 2022) -> dict:
+# 7일·14일 앞 날씨 예측의 '평년 대비 오차 비율' k = (예측 평균오차 / 평년값 평균오차). 사전값은 겨울 중위도
+# 앙상블 평균 성적(대략). 우리 채점(daily_verification)이 쌓이면 건수 가중으로 그쪽으로 옮겨 감(N0=120건이면 반반).
+LEAD_K_PRIOR = {7: {"t": 0.65, "s": 0.85}, 14: {"t": 0.92, "s": 0.98}}
+LEADS_BT = (7, 14)
+
+
+def lead_skill(store=None, n0: int = 120) -> dict:
+    out = {}
+    for L, pri in LEAD_K_PRIOR.items():
+        out[L] = {}
+        for g, vs in (("t", "'temp','tmax','tmin'"), ("s", "'srad','cloud'")):
+            k, n = pri[g], 0
+            if store is not None:
+                try:
+                    d = store.df(f"SELECT AVG(abs_err) e, AVG(clim_abs_err) c, COUNT(*) n FROM daily_verification "
+                                 f"WHERE source='combined' AND region='korea' AND var IN ({vs}) AND lead BETWEEN {L - 1} AND {L + 1}")
+                    n = int(d["n"].iloc[0] or 0)
+                    if n and d["c"].iloc[0]:
+                        k = (n * min(1.0, d["e"].iloc[0] / d["c"].iloc[0]) + n0 * pri[g]) / (n + n0)
+                except Exception:  # noqa: BLE001 — 표가 없으면 사전값
+                    pass
+            out[L][g] = {"k": round(float(min(1.0, k)), 3), "n": n}
+    return out
+
+
+def _lead_weather(te: pd.DataFrame, clim: pd.DataFrame, sd: pd.DataFrame, k: dict, rng) -> pd.DataFrame:
+    """실제 날씨에서 'L일 앞 예측이었다면'의 날씨를 만든다: 평년 + r·(r·편차 + √(1−r²)·σ·z), r=√(1−k²).
+    → 예측과 실제의 상관이 r, 예측 오차의 크기가 평년값 오차의 k 배가 되게. 기온 셋은 같은 z, 일사량·운량은 반대 z."""
+    tc = te.copy()
+    zt, zs = rng.standard_normal(len(tc)), rng.standard_normal(len(tc))
+    mon = tc.index.month
+    for c in WX:
+        g = "t" if c in ("temp", "tmax", "tmin") else "s"
+        r = float(np.sqrt(max(0.0, 1 - k[g]["k"] ** 2)))
+        cl = clim.loc[tc["doy"].clip(upper=366), c].to_numpy()
+        a = tc[c].to_numpy() - cl
+        z = zt if g == "t" else (-zs if c == "cloud" else zs)
+        tc[c] = cl + r * (r * a + np.sqrt(1 - r * r) * sd.loc[mon, c].to_numpy() * z)
+    tc["cloud"] = tc["cloud"].clip(0, 100)
+    tc["srad"] = tc["srad"].clip(lower=0)
+    tc["t_3d"] = tc["temp"].rolling(3, min_periods=1).mean()
+    tc["srad_x"] = tc["srad"] * solar_gw(tc.index) / 30.0
+    return tc
+
+
+def backtest(cfg, actual: pd.DataFrame | None = None, kind: str = "peak", first_year: int = 2022, store=None,
+             draws: int = 10) -> dict:
     """해마다 '그 해 이전 자료로만' 학습해 그 해를 맞혀 보기(걸어가며 시험).
-    날씨는 실제 날씨(ERA5) — 날씨를 정확히 안다면의 성적 — 와 평년 날씨 — 날씨 예측이 없다면 — 두 가지."""
+    날씨는 실제 날씨(ERA5) — 날씨를 정확히 안다면의 성적 — 와 평년 날씨 — 날씨 예측이 없다면 — 두 가지.
+    + (2026-12-15) 7일·14일 앞 예측이었다면: 실제 날씨에 그 예보일만큼의 날씨 예측 오차를 섞어(_lead_weather) draws 번
+    돌린 평균 오차. 전력 모델의 기준값(30일 전까지 365일 평균)은 30일 앞까지 이미 아는 값이라 예보일에 따라 바뀌는 건 날씨뿐."""
     actual = actual if actual is not None else load_actual(cfg, kind)
     df = training_frame(cfg, actual)
-    clim = obs_climatology(zone_weather_obs(cfg))
+    wxo = zone_weather_obs(cfg)
+    clim = obs_climatology(wxo)
+    ww = wxo[(wxo.index.year >= 1991) & (wxo.index.year <= 2020)]
+    sd = (ww[list(WX)] - clim.loc[np.minimum(ww.index.dayofyear, 366), list(WX)].to_numpy()).groupby(ww.index.month).std()
+    skill = lead_skill(store)
+    rng = np.random.default_rng(20261215)
     pack = load_model(cfg, kind)
     hl = (pack or {}).get("meta", {}).get("half_life", 0.0) or 0.0
     rows, years = [], {}
@@ -711,16 +764,33 @@ def backtest(cfg, actual: pd.DataFrame | None = None, kind: str = "peak", first_
         years[str(y)] = {"n": int(len(te)), "mape": round(float(e.abs().mean()), 2), "bias": round(float(e.mean()), 2),
                          "mape_clim": round(float(ec.abs().mean()), 2),
                          "within2": round(float((e.abs() <= 2).mean() * 100), 1)}
-        for d, a, b, c in zip(te.index, te["peak_mw"], p, pc):
-            rows.append([f"{d:%Y-%m-%d}", round(float(a)), round(float(b)), round(float(c))])
-    bt = pd.DataFrame(rows, columns=["date", "actual", "pred", "pred_clim"])
+        lead_pred = {}
+        for L in LEADS_BT:
+            mapes, w2, first = [], [], None
+            for _ in range(draws):
+                pl = m.predict(_lead_weather(te, clim, sd, skill[L], rng)[FEATS]) * te["base"]
+                el = ((pl - te["peak_mw"]) / te["peak_mw"] * 100).abs()
+                mapes.append(float(el.mean()))
+                w2.append(float((el <= 2).mean() * 100))
+                first = pl if first is None else first
+            lead_pred[L] = first
+            years[str(y)][f"mape{L}"] = round(float(np.mean(mapes)), 2)
+            years[str(y)][f"within2_{L}"] = round(float(np.mean(w2)), 1)
+        for d, a, b, c, b7, b14 in zip(te.index, te["peak_mw"], p, pc, lead_pred[7], lead_pred[14]):
+            rows.append([f"{d:%Y-%m-%d}", round(float(a)), round(float(b)), round(float(c)), round(float(b7)), round(float(b14))])
+    bt = pd.DataFrame(rows, columns=["date", "actual", "pred", "pred_clim", "pred7", "pred14"])
     monthly = {}
     if len(bt):
         bt["ym"] = bt["date"].str[:7]
         g = bt.assign(e=(bt["pred"] - bt["actual"]).abs() / bt["actual"] * 100).groupby("ym")["e"].mean()
         monthly = {k: round(float(v), 2) for k, v in g.items()}
+    monthly_l = {}
+    if len(bt):
+        for L in LEADS_BT:
+            g = bt.assign(e=(bt[f"pred{L}"] - bt["actual"]).abs() / bt["actual"] * 100).groupby("ym")["e"].mean()
+            monthly_l[str(L)] = {k: round(float(v), 2) for k, v in g.items()}
     out = {"kind": kind, "made": f"{datetime.now():%Y-%m-%d %H:%M}", "half_life": hl, "years": years,
-           "monthly": monthly, "daily": rows}
+           "monthly": monthly, "monthly_lead": monthly_l, "leads": skill, "daily": rows}
     path = backtest_path(cfg, kind)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
