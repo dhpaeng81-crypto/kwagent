@@ -1,0 +1,4225 @@
+{
+  "issue": "2026-12-31",
+  "generated": "2026-12-31",
+  "regions": {
+    "korea": {
+      "weeks": [
+        {
+          "lead": 1,
+          "start": "2027-01-11",
+          "end": "2027-01-17",
+          "label": "1주 (01.11~01.17)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.152,
+                0.252,
+                0.596
+              ],
+              "display": [
+                10,
+                30,
+                60
+              ],
+              "normal_range": [
+                -0.9,
+                0.9
+              ],
+              "ens_mean_corrected": 1.9,
+              "weights": {
+                "statistical": 0.46,
+                "ec46": 0.37,
+                "gefs": 0.17
+              },
+              "sources": {
+                "statistical": [
+                  0.14,
+                  0.22,
+                  0.64
+                ],
+                "ec46": [
+                  0.04,
+                  0.22,
+                  0.74
+                ],
+                "gefs": [
+                  0.07,
+                  0.26,
+                  0.67
+                ]
+              },
+              "shrink": 0.25
+            },
+            "cloud": {
+              "prob": [
+                0.108,
+                0.183,
+                0.71
+              ],
+              "display": [
+                10,
+                20,
+                70
+              ],
+              "normal_range": [
+                47.1,
+                57.4
+              ],
+              "ens_mean_corrected": 71.4,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.17,
+                  0.44,
+                  0.39
+                ],
+                "ec46": [
+                  0.01,
+                  0.08,
+                  0.91
+                ],
+                "gefs": [
+                  0.04,
+                  0.14,
+                  0.82
+                ]
+              },
+              "shrink": 0.25
+            },
+            "srad": {
+              "prob": [
+                0.757,
+                0.143,
+                0.1
+              ],
+              "display": [
+                80,
+                10,
+                10
+              ],
+              "normal_range": [
+                9.0,
+                10.0
+              ],
+              "ens_mean_corrected": 7.3,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.52,
+                  0.32,
+                  0.16
+                ],
+                "ec46": [
+                  0.95,
+                  0.04,
+                  0.01
+                ],
+                "gefs": [
+                  0.92,
+                  0.07,
+                  0.01
+                ]
+              },
+              "shrink": 0.25
+            },
+            "precip": {
+              "prob": [
+                0.109,
+                0.168,
+                0.724
+              ],
+              "display": [
+                10,
+                20,
+                70
+              ],
+              "normal_range": [
+                1.5,
+                6.9
+              ],
+              "ens_mean_corrected": 33.4,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.32,
+                  0.49
+                ],
+                "ec46": [
+                  0.01,
+                  0.08,
+                  0.91
+                ],
+                "gefs": [
+                  0.04,
+                  0.1,
+                  0.85
+                ]
+              },
+              "shrink": 0.25
+            }
+          },
+          "ptype": {
+            "p_snow": 0.24,
+            "rain_days": 1.43,
+            "snow_days": 0.32,
+            "climatology": {
+              "p_snow": 0.21,
+              "rain_days": 1.02,
+              "snow_days": 0.27
+            }
+          }
+        },
+        {
+          "lead": 2,
+          "start": "2027-01-18",
+          "end": "2027-01-24",
+          "label": "2주 (01.18~01.24)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.296,
+                0.323,
+                0.381
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -0.9,
+                0.7
+              ],
+              "ens_mean_corrected": -0.8,
+              "weights": {
+                "statistical": 0.4,
+                "ec46": 0.41,
+                "gefs": 0.18
+              },
+              "sources": {
+                "statistical": [
+                  0.13,
+                  0.23,
+                  0.63
+                ],
+                "ec46": [
+                  0.29,
+                  0.41,
+                  0.29
+                ],
+                "gefs": [
+                  0.54,
+                  0.29,
+                  0.17
+                ]
+              },
+              "shrink": 0.35
+            },
+            "cloud": {
+              "prob": [
+                0.19,
+                0.287,
+                0.523
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                45.8,
+                56.8
+              ],
+              "ens_mean_corrected": 62.3,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.43,
+                  0.38
+                ],
+                "ec46": [
+                  0.06,
+                  0.24,
+                  0.7
+                ],
+                "gefs": [
+                  0.2,
+                  0.26,
+                  0.54
+                ]
+              },
+              "shrink": 0.35
+            },
+            "srad": {
+              "prob": [
+                0.42,
+                0.354,
+                0.227
+              ],
+              "display": [
+                40,
+                40,
+                20
+              ],
+              "normal_range": [
+                9.5,
+                10.7
+              ],
+              "ens_mean_corrected": 9.7,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.51,
+                  0.33,
+                  0.16
+                ],
+                "ec46": [
+                  0.56,
+                  0.33,
+                  0.1
+                ],
+                "gefs": [
+                  0.23,
+                  0.45,
+                  0.32
+                ]
+              },
+              "shrink": 0.35
+            },
+            "precip": {
+              "prob": [
+                0.318,
+                0.359,
+                0.323
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                1.9,
+                7.6
+              ],
+              "ens_mean_corrected": 6.6,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.29,
+                  0.52
+                ],
+                "ec46": [
+                  0.29,
+                  0.35,
+                  0.35
+                ],
+                "gefs": [
+                  0.39,
+                  0.45,
+                  0.17
+                ]
+              },
+              "shrink": 0.35
+            }
+          },
+          "ptype": {
+            "p_snow": 0.31,
+            "rain_days": 1.1,
+            "snow_days": 0.36,
+            "climatology": {
+              "p_snow": 0.19,
+              "rain_days": 1.09,
+              "snow_days": 0.25
+            }
+          }
+        },
+        {
+          "lead": 3,
+          "start": "2027-01-25",
+          "end": "2027-01-31",
+          "label": "3주 (01.25~01.31)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.314,
+                0.297,
+                0.389
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -0.8,
+                0.8
+              ],
+              "ens_mean_corrected": -0.7,
+              "weights": {
+                "statistical": 0.41,
+                "ec46": 0.41,
+                "gefs": 0.18
+              },
+              "sources": {
+                "statistical": [
+                  0.16,
+                  0.27,
+                  0.57
+                ],
+                "ec46": [
+                  0.31,
+                  0.24,
+                  0.45
+                ],
+                "gefs": [
+                  0.57,
+                  0.32,
+                  0.1
+                ]
+              },
+              "shrink": 0.45
+            },
+            "cloud": {
+              "prob": [
+                0.227,
+                0.309,
+                0.464
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                44.7,
+                55.9
+              ],
+              "ens_mean_corrected": 59.5,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.22,
+                  0.38,
+                  0.41
+                ],
+                "ec46": [
+                  0.1,
+                  0.22,
+                  0.68
+                ],
+                "gefs": [
+                  0.2,
+                  0.42,
+                  0.39
+                ]
+              },
+              "shrink": 0.45
+            },
+            "srad": {
+              "prob": [
+                0.396,
+                0.334,
+                0.269
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                10.4,
+                11.6
+              ],
+              "ens_mean_corrected": 10.7,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.5,
+                  0.33,
+                  0.17
+                ],
+                "ec46": [
+                  0.56,
+                  0.31,
+                  0.12
+                ],
+                "gefs": [
+                  0.17,
+                  0.39,
+                  0.45
+                ]
+              },
+              "shrink": 0.45
+            },
+            "precip": {
+              "prob": [
+                0.316,
+                0.342,
+                0.343
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                1.7,
+                7.1
+              ],
+              "ens_mean_corrected": 5.7,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.28,
+                  0.52
+                ],
+                "ec46": [
+                  0.29,
+                  0.31,
+                  0.39
+                ],
+                "gefs": [
+                  0.35,
+                  0.45,
+                  0.2
+                ]
+              },
+              "shrink": 0.45
+            }
+          },
+          "ptype": {
+            "p_snow": 0.27,
+            "rain_days": 1.0,
+            "snow_days": 0.33,
+            "climatology": {
+              "p_snow": 0.19,
+              "rain_days": 1.02,
+              "snow_days": 0.22
+            }
+          }
+        },
+        {
+          "lead": 4,
+          "start": "2027-02-01",
+          "end": "2027-02-07",
+          "label": "4주 (02.01~02.07)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.286,
+                0.281,
+                0.433
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -0.5,
+                1.1
+              ],
+              "ens_mean_corrected": 0.4,
+              "weights": {
+                "statistical": 0.54,
+                "ec46": 0.46
+              },
+              "sources": {
+                "statistical": [
+                  0.14,
+                  0.24,
+                  0.62
+                ],
+                "ec46": [
+                  0.35,
+                  0.22,
+                  0.43
+                ]
+              },
+              "shrink": 0.5
+            },
+            "cloud": {
+              "prob": [
+                0.235,
+                0.304,
+                0.461
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                43.3,
+                54.0
+              ],
+              "ens_mean_corrected": 59.7,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.24,
+                  0.39,
+                  0.38
+                ],
+                "ec46": [
+                  0.12,
+                  0.26,
+                  0.62
+                ]
+              },
+              "shrink": 0.5
+            },
+            "srad": {
+              "prob": [
+                0.426,
+                0.316,
+                0.258
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                11.2,
+                12.4
+              ],
+              "ens_mean_corrected": 11.0,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.48,
+                  0.32,
+                  0.2
+                ],
+                "ec46": [
+                  0.53,
+                  0.29,
+                  0.18
+                ]
+              },
+              "shrink": 0.5
+            },
+            "precip": {
+              "prob": [
+                0.31,
+                0.346,
+                0.344
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                1.6,
+                6.8
+              ],
+              "ens_mean_corrected": 7.1,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.23,
+                  0.27,
+                  0.5
+                ],
+                "ec46": [
+                  0.29,
+                  0.37,
+                  0.33
+                ]
+              },
+              "shrink": 0.5
+            }
+          },
+          "ptype": {
+            "p_snow": 0.31,
+            "rain_days": 0.87,
+            "snow_days": 0.4,
+            "climatology": {
+              "p_snow": 0.2,
+              "rain_days": 0.92,
+              "snow_days": 0.26
+            }
+          }
+        }
+      ],
+      "dynamical_sources": [
+        "ec46",
+        "gefs"
+      ],
+      "bias": {
+        "temp": "own",
+        "cloud": "own",
+        "srad": "own",
+        "precip": "own"
+      }
+    },
+    "capital": {
+      "weeks": [
+        {
+          "lead": 1,
+          "start": "2027-01-11",
+          "end": "2027-01-17",
+          "label": "1주 (01.11~01.17)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.201,
+                0.272,
+                0.527
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                -3.5,
+                -1.5
+              ],
+              "ens_mean_corrected": -1.9,
+              "weights": {
+                "statistical": 0.47,
+                "ec46": 0.37,
+                "gefs": 0.16
+              },
+              "sources": {
+                "statistical": [
+                  0.12,
+                  0.22,
+                  0.66
+                ],
+                "ec46": [
+                  0.1,
+                  0.22,
+                  0.68
+                ],
+                "gefs": [
+                  0.39,
+                  0.42,
+                  0.2
+                ]
+              },
+              "shrink": 0.25
+            },
+            "cloud": {
+              "prob": [
+                0.126,
+                0.287,
+                0.587
+              ],
+              "display": [
+                10,
+                30,
+                60
+              ],
+              "normal_range": [
+                40.8,
+                54.5
+              ],
+              "ens_mean_corrected": 61.0,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.16,
+                  0.36,
+                  0.48
+                ],
+                "ec46": [
+                  0.01,
+                  0.18,
+                  0.81
+                ],
+                "gefs": [
+                  0.14,
+                  0.45,
+                  0.42
+                ]
+              },
+              "shrink": 0.25
+            },
+            "srad": {
+              "prob": [
+                0.553,
+                0.282,
+                0.165
+              ],
+              "display": [
+                50,
+                30,
+                20
+              ],
+              "normal_range": [
+                9.0,
+                10.0
+              ],
+              "ens_mean_corrected": 8.7,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.6,
+                "gefs": 0.27
+              },
+              "sources": {
+                "statistical": [
+                  0.6,
+                  0.26,
+                  0.14
+                ],
+                "ec46": [
+                  0.79,
+                  0.2,
+                  0.01
+                ],
+                "gefs": [
+                  0.26,
+                  0.42,
+                  0.32
+                ]
+              },
+              "shrink": 0.25
+            },
+            "precip": {
+              "prob": [
+                0.15,
+                0.35,
+                0.5
+              ],
+              "display": [
+                10,
+                40,
+                50
+              ],
+              "normal_range": [
+                0.4,
+                4.0
+              ],
+              "ens_mean_corrected": 8.2,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.18,
+                  0.36,
+                  0.46
+                ],
+                "ec46": [
+                  0.03,
+                  0.31,
+                  0.66
+                ],
+                "gefs": [
+                  0.2,
+                  0.45,
+                  0.35
+                ]
+              },
+              "shrink": 0.25
+            }
+          },
+          "ptype": {
+            "p_snow": 0.3,
+            "rain_days": 0.73,
+            "snow_days": 0.37,
+            "climatology": {
+              "p_snow": 0.29,
+              "rain_days": 0.42,
+              "snow_days": 0.38
+            }
+          }
+        },
+        {
+          "lead": 2,
+          "start": "2027-01-18",
+          "end": "2027-01-24",
+          "label": "2주 (01.18~01.24)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.302,
+                0.283,
+                0.416
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -3.4,
+                -1.7
+              ],
+              "ens_mean_corrected": -3.1,
+              "weights": {
+                "statistical": 0.43,
+                "ec46": 0.39,
+                "gefs": 0.18
+              },
+              "sources": {
+                "statistical": [
+                  0.13,
+                  0.23,
+                  0.64
+                ],
+                "ec46": [
+                  0.31,
+                  0.28,
+                  0.41
+                ],
+                "gefs": [
+                  0.6,
+                  0.26,
+                  0.14
+                ]
+              },
+              "shrink": 0.35
+            },
+            "cloud": {
+              "prob": [
+                0.224,
+                0.337,
+                0.439
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                39.6,
+                52.6
+              ],
+              "ens_mean_corrected": 54.7,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.17,
+                  0.37,
+                  0.46
+                ],
+                "ec46": [
+                  0.12,
+                  0.31,
+                  0.56
+                ],
+                "gefs": [
+                  0.26,
+                  0.39,
+                  0.35
+                ]
+              },
+              "shrink": 0.35
+            },
+            "srad": {
+              "prob": [
+                0.397,
+                0.349,
+                0.254
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                9.6,
+                10.7
+              ],
+              "ens_mean_corrected": 10.0,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.58,
+                  0.27,
+                  0.14
+                ],
+                "ec46": [
+                  0.53,
+                  0.37,
+                  0.1
+                ],
+                "gefs": [
+                  0.17,
+                  0.35,
+                  0.48
+                ]
+              },
+              "shrink": 0.35
+            },
+            "precip": {
+              "prob": [
+                0.286,
+                0.38,
+                0.334
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                0.4,
+                3.8
+              ],
+              "ens_mean_corrected": 4.4,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.34,
+                  0.47
+                ],
+                "ec46": [
+                  0.26,
+                  0.41,
+                  0.33
+                ],
+                "gefs": [
+                  0.29,
+                  0.42,
+                  0.29
+                ]
+              },
+              "shrink": 0.35
+            }
+          },
+          "ptype": {
+            "p_snow": 0.34,
+            "rain_days": 0.37,
+            "snow_days": 0.45,
+            "climatology": {
+              "p_snow": 0.33,
+              "rain_days": 0.4,
+              "snow_days": 0.41
+            }
+          }
+        },
+        {
+          "lead": 3,
+          "start": "2027-01-25",
+          "end": "2027-01-31",
+          "label": "3주 (01.25~01.31)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.284,
+                0.286,
+                0.43
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -3.2,
+                -1.5
+              ],
+              "ens_mean_corrected": -2.9,
+              "weights": {
+                "statistical": 0.46,
+                "ec46": 0.38,
+                "gefs": 0.17
+              },
+              "sources": {
+                "statistical": [
+                  0.12,
+                  0.24,
+                  0.64
+                ],
+                "ec46": [
+                  0.26,
+                  0.24,
+                  0.51
+                ],
+                "gefs": [
+                  0.54,
+                  0.29,
+                  0.17
+                ]
+              },
+              "shrink": 0.45
+            },
+            "cloud": {
+              "prob": [
+                0.252,
+                0.273,
+                0.474
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                38.1,
+                50.1
+              ],
+              "ens_mean_corrected": 52.0,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.34,
+                  0.47
+                ],
+                "ec46": [
+                  0.08,
+                  0.22,
+                  0.7
+                ],
+                "gefs": [
+                  0.42,
+                  0.2,
+                  0.39
+                ]
+              },
+              "shrink": 0.45
+            },
+            "srad": {
+              "prob": [
+                0.373,
+                0.343,
+                0.284
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                10.3,
+                11.5
+              ],
+              "ens_mean_corrected": 10.8,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.57,
+                  0.27,
+                  0.16
+                ],
+                "ec46": [
+                  0.53,
+                  0.39,
+                  0.08
+                ],
+                "gefs": [
+                  0.07,
+                  0.29,
+                  0.64
+                ]
+              },
+              "shrink": 0.45
+            },
+            "precip": {
+              "prob": [
+                0.319,
+                0.334,
+                0.347
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                0.5,
+                3.9
+              ],
+              "ens_mean_corrected": 4.0,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.33,
+                  0.48
+                ],
+                "ec46": [
+                  0.28,
+                  0.31,
+                  0.41
+                ],
+                "gefs": [
+                  0.42,
+                  0.39,
+                  0.2
+                ]
+              },
+              "shrink": 0.45
+            }
+          },
+          "ptype": {
+            "p_snow": 0.35,
+            "rain_days": 0.41,
+            "snow_days": 0.46,
+            "climatology": {
+              "p_snow": 0.38,
+              "rain_days": 0.37,
+              "snow_days": 0.49
+            }
+          }
+        },
+        {
+          "lead": 4,
+          "start": "2027-02-01",
+          "end": "2027-02-07",
+          "label": "4주 (02.01~02.07)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.278,
+                0.275,
+                0.446
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -2.8,
+                -1.0
+              ],
+              "ens_mean_corrected": -1.6,
+              "weights": {
+                "statistical": 0.57,
+                "ec46": 0.43
+              },
+              "sources": {
+                "statistical": [
+                  0.14,
+                  0.25,
+                  0.61
+                ],
+                "ec46": [
+                  0.33,
+                  0.18,
+                  0.49
+                ]
+              },
+              "shrink": 0.5
+            },
+            "cloud": {
+              "prob": [
+                0.242,
+                0.284,
+                0.474
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                37.4,
+                49.0
+              ],
+              "ens_mean_corrected": 56.2,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.21,
+                  0.34,
+                  0.45
+                ],
+                "ec46": [
+                  0.14,
+                  0.22,
+                  0.64
+                ]
+              },
+              "shrink": 0.5
+            },
+            "srad": {
+              "prob": [
+                0.456,
+                0.287,
+                0.257
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                11.1,
+                12.4
+              ],
+              "ens_mean_corrected": 11.0,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.54,
+                  0.26,
+                  0.19
+                ],
+                "ec46": [
+                  0.58,
+                  0.24,
+                  0.18
+                ]
+              },
+              "shrink": 0.5
+            },
+            "precip": {
+              "prob": [
+                0.29,
+                0.326,
+                0.384
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                0.5,
+                3.9
+              ],
+              "ens_mean_corrected": 6.3,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.35,
+                  0.46
+                ],
+                "ec46": [
+                  0.26,
+                  0.31,
+                  0.43
+                ]
+              },
+              "shrink": 0.5
+            }
+          },
+          "ptype": {
+            "p_snow": 0.36,
+            "rain_days": 0.46,
+            "snow_days": 0.47,
+            "climatology": {
+              "p_snow": 0.3,
+              "rain_days": 0.51,
+              "snow_days": 0.37
+            }
+          }
+        }
+      ],
+      "dynamical_sources": [
+        "ec46",
+        "gefs"
+      ],
+      "bias": {
+        "temp": "proxy",
+        "cloud": "proxy",
+        "srad": "proxy",
+        "precip": "proxy"
+      }
+    },
+    "gangwon": {
+      "weeks": [
+        {
+          "lead": 1,
+          "start": "2027-01-11",
+          "end": "2027-01-17",
+          "label": "1주 (01.11~01.17)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.197,
+                0.299,
+                0.504
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                -3.2,
+                -0.9
+              ],
+              "ens_mean_corrected": -1.0,
+              "weights": {
+                "statistical": 0.46,
+                "ec46": 0.37,
+                "gefs": 0.16
+              },
+              "sources": {
+                "statistical": [
+                  0.18,
+                  0.18,
+                  0.64
+                ],
+                "ec46": [
+                  0.08,
+                  0.31,
+                  0.6
+                ],
+                "gefs": [
+                  0.23,
+                  0.54,
+                  0.23
+                ]
+              },
+              "shrink": 0.25
+            },
+            "cloud": {
+              "prob": [
+                0.127,
+                0.283,
+                0.59
+              ],
+              "display": [
+                10,
+                30,
+                60
+              ],
+              "normal_range": [
+                37.5,
+                53.6
+              ],
+              "ens_mean_corrected": 60.9,
+              "weights": {
+                "statistical": 0.14,
+                "ec46": 0.6,
+                "gefs": 0.27
+              },
+              "sources": {
+                "statistical": [
+                  0.18,
+                  0.38,
+                  0.44
+                ],
+                "ec46": [
+                  0.03,
+                  0.26,
+                  0.72
+                ],
+                "gefs": [
+                  0.07,
+                  0.23,
+                  0.7
+                ]
+              },
+              "shrink": 0.25
+            },
+            "srad": {
+              "prob": [
+                0.568,
+                0.303,
+                0.129
+              ],
+              "display": [
+                60,
+                30,
+                10
+              ],
+              "normal_range": [
+                8.9,
+                10.2
+              ],
+              "ens_mean_corrected": 8.4,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.55,
+                  0.29,
+                  0.16
+                ],
+                "ec46": [
+                  0.74,
+                  0.24,
+                  0.03
+                ],
+                "gefs": [
+                  0.48,
+                  0.42,
+                  0.1
+                ]
+              },
+              "shrink": 0.25
+            },
+            "precip": {
+              "prob": [
+                0.137,
+                0.442,
+                0.421
+              ],
+              "display": [
+                10,
+                50,
+                40
+              ],
+              "normal_range": [
+                1.1,
+                7.5
+              ],
+              "ens_mean_corrected": 8.7,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.24,
+                  0.31,
+                  0.45
+                ],
+                "ec46": [
+                  0.04,
+                  0.45,
+                  0.51
+                ],
+                "gefs": [
+                  0.07,
+                  0.6,
+                  0.32
+                ]
+              },
+              "shrink": 0.25
+            }
+          },
+          "ptype": {
+            "p_snow": 0.5,
+            "rain_days": 1.0,
+            "snow_days": 0.77,
+            "climatology": {
+              "p_snow": 0.53,
+              "rain_days": 0.39,
+              "snow_days": 0.93
+            }
+          }
+        },
+        {
+          "lead": 2,
+          "start": "2027-01-18",
+          "end": "2027-01-24",
+          "label": "2주 (01.18~01.24)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.295,
+                0.299,
+                0.406
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -3.3,
+                -1.1
+              ],
+              "ens_mean_corrected": -2.5,
+              "weights": {
+                "statistical": 0.43,
+                "ec46": 0.39,
+                "gefs": 0.18
+              },
+              "sources": {
+                "statistical": [
+                  0.17,
+                  0.19,
+                  0.64
+                ],
+                "ec46": [
+                  0.39,
+                  0.29,
+                  0.31
+                ],
+                "gefs": [
+                  0.26,
+                  0.48,
+                  0.26
+                ]
+              },
+              "shrink": 0.35
+            },
+            "cloud": {
+              "prob": [
+                0.214,
+                0.319,
+                0.467
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                36.5,
+                52.9
+              ],
+              "ens_mean_corrected": 56.5,
+              "weights": {
+                "statistical": 0.15,
+                "ec46": 0.59,
+                "gefs": 0.26
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.37,
+                  0.43
+                ],
+                "ec46": [
+                  0.16,
+                  0.28,
+                  0.56
+                ],
+                "gefs": [
+                  0.1,
+                  0.35,
+                  0.54
+                ]
+              },
+              "shrink": 0.35
+            },
+            "srad": {
+              "prob": [
+                0.431,
+                0.372,
+                0.197
+              ],
+              "display": [
+                40,
+                40,
+                20
+              ],
+              "normal_range": [
+                9.6,
+                10.9
+              ],
+              "ens_mean_corrected": 9.6,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.55,
+                  0.28,
+                  0.17
+                ],
+                "ec46": [
+                  0.54,
+                  0.37,
+                  0.08
+                ],
+                "gefs": [
+                  0.32,
+                  0.48,
+                  0.2
+                ]
+              },
+              "shrink": 0.35
+            },
+            "precip": {
+              "prob": [
+                0.279,
+                0.408,
+                0.312
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                1.2,
+                7.1
+              ],
+              "ens_mean_corrected": 6.3,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.27,
+                  0.31,
+                  0.42
+                ],
+                "ec46": [
+                  0.26,
+                  0.43,
+                  0.31
+                ],
+                "gefs": [
+                  0.23,
+                  0.54,
+                  0.23
+                ]
+              },
+              "shrink": 0.35
+            }
+          },
+          "ptype": {
+            "p_snow": 0.54,
+            "rain_days": 0.71,
+            "snow_days": 0.87,
+            "climatology": {
+              "p_snow": 0.55,
+              "rain_days": 0.41,
+              "snow_days": 0.95
+            }
+          }
+        },
+        {
+          "lead": 3,
+          "start": "2027-01-25",
+          "end": "2027-01-31",
+          "label": "3주 (01.25~01.31)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.296,
+                0.285,
+                0.419
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -3.0,
+                -1.0
+              ],
+              "ens_mean_corrected": -2.4,
+              "weights": {
+                "statistical": 0.42,
+                "ec46": 0.4,
+                "gefs": 0.18
+              },
+              "sources": {
+                "statistical": [
+                  0.15,
+                  0.21,
+                  0.64
+                ],
+                "ec46": [
+                  0.33,
+                  0.22,
+                  0.45
+                ],
+                "gefs": [
+                  0.39,
+                  0.39,
+                  0.23
+                ]
+              },
+              "shrink": 0.45
+            },
+            "cloud": {
+              "prob": [
+                0.236,
+                0.31,
+                0.453
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                35.8,
+                50.1
+              ],
+              "ens_mean_corrected": 52.6,
+              "weights": {
+                "statistical": 0.11,
+                "ec46": 0.62,
+                "gefs": 0.27
+              },
+              "sources": {
+                "statistical": [
+                  0.22,
+                  0.35,
+                  0.43
+                ],
+                "ec46": [
+                  0.14,
+                  0.2,
+                  0.66
+                ],
+                "gefs": [
+                  0.17,
+                  0.48,
+                  0.35
+                ]
+              },
+              "shrink": 0.45
+            },
+            "srad": {
+              "prob": [
+                0.401,
+                0.338,
+                0.261
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                10.4,
+                11.7
+              ],
+              "ens_mean_corrected": 10.6,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.54,
+                  0.27,
+                  0.19
+                ],
+                "ec46": [
+                  0.54,
+                  0.33,
+                  0.12
+                ],
+                "gefs": [
+                  0.23,
+                  0.39,
+                  0.39
+                ]
+              },
+              "shrink": 0.45
+            },
+            "precip": {
+              "prob": [
+                0.336,
+                0.357,
+                0.307
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                1.5,
+                5.7
+              ],
+              "ens_mean_corrected": 4.7,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.29,
+                  0.29,
+                  0.42
+                ],
+                "ec46": [
+                  0.35,
+                  0.37,
+                  0.28
+                ],
+                "gefs": [
+                  0.32,
+                  0.42,
+                  0.26
+                ]
+              },
+              "shrink": 0.45
+            }
+          },
+          "ptype": {
+            "p_snow": 0.55,
+            "rain_days": 0.54,
+            "snow_days": 0.89,
+            "climatology": {
+              "p_snow": 0.54,
+              "rain_days": 0.38,
+              "snow_days": 0.91
+            }
+          }
+        },
+        {
+          "lead": 4,
+          "start": "2027-02-01",
+          "end": "2027-02-07",
+          "label": "4주 (02.01~02.07)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.304,
+                0.262,
+                0.434
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -2.5,
+                -0.5
+              ],
+              "ens_mean_corrected": -1.6,
+              "weights": {
+                "statistical": 0.53,
+                "ec46": 0.47
+              },
+              "sources": {
+                "statistical": [
+                  0.17,
+                  0.2,
+                  0.63
+                ],
+                "ec46": [
+                  0.39,
+                  0.18,
+                  0.43
+                ]
+              },
+              "shrink": 0.5
+            },
+            "cloud": {
+              "prob": [
+                0.251,
+                0.285,
+                0.464
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                35.4,
+                49.0
+              ],
+              "ens_mean_corrected": 53.2,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.23,
+                  0.35,
+                  0.42
+                ],
+                "ec46": [
+                  0.16,
+                  0.22,
+                  0.62
+                ]
+              },
+              "shrink": 0.5
+            },
+            "srad": {
+              "prob": [
+                0.455,
+                0.27,
+                0.275
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                11.2,
+                12.4
+              ],
+              "ens_mean_corrected": 11.0,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.53,
+                  0.26,
+                  0.21
+                ],
+                "ec46": [
+                  0.58,
+                  0.2,
+                  0.22
+                ]
+              },
+              "shrink": 0.5
+            },
+            "precip": {
+              "prob": [
+                0.313,
+                0.338,
+                0.348
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                1.2,
+                6.0
+              ],
+              "ens_mean_corrected": 5.9,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.28,
+                  0.29,
+                  0.43
+                ],
+                "ec46": [
+                  0.29,
+                  0.35,
+                  0.35
+                ]
+              },
+              "shrink": 0.5
+            }
+          },
+          "ptype": {
+            "p_snow": 0.5,
+            "rain_days": 0.53,
+            "snow_days": 0.88,
+            "climatology": {
+              "p_snow": 0.47,
+              "rain_days": 0.44,
+              "snow_days": 0.82
+            }
+          }
+        }
+      ],
+      "dynamical_sources": [
+        "ec46",
+        "gefs"
+      ],
+      "bias": {
+        "temp": "proxy",
+        "cloud": "proxy",
+        "srad": "proxy",
+        "precip": "proxy"
+      }
+    },
+    "chungcheong": {
+      "weeks": [
+        {
+          "lead": 1,
+          "start": "2027-01-11",
+          "end": "2027-01-17",
+          "label": "1주 (01.11~01.17)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.234,
+                0.323,
+                0.442
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                -2.2,
+                -0.3
+              ],
+              "ens_mean_corrected": -0.8,
+              "weights": {
+                "statistical": 0.32,
+                "ec46": 0.47,
+                "gefs": 0.21
+              },
+              "sources": {
+                "statistical": [
+                  0.18,
+                  0.23,
+                  0.59
+                ],
+                "ec46": [
+                  0.16,
+                  0.29,
+                  0.54
+                ],
+                "gefs": [
+                  0.32,
+                  0.51,
+                  0.17
+                ]
+              },
+              "shrink": 0.25
+            },
+            "cloud": {
+              "prob": [
+                0.182,
+                0.332,
+                0.486
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                51.3,
+                63.0
+              ],
+              "ens_mean_corrected": 64.4,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.17,
+                  0.41,
+                  0.42
+                ],
+                "ec46": [
+                  0.08,
+                  0.29,
+                  0.62
+                ],
+                "gefs": [
+                  0.23,
+                  0.39,
+                  0.39
+                ]
+              },
+              "shrink": 0.25
+            },
+            "srad": {
+              "prob": [
+                0.47,
+                0.305,
+                0.225
+              ],
+              "display": [
+                50,
+                30,
+                20
+              ],
+              "normal_range": [
+                8.6,
+                9.6
+              ],
+              "ens_mean_corrected": 8.6,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.52,
+                  0.3,
+                  0.18
+                ],
+                "ec46": [
+                  0.64,
+                  0.2,
+                  0.16
+                ],
+                "gefs": [
+                  0.23,
+                  0.51,
+                  0.26
+                ]
+              },
+              "shrink": 0.25
+            },
+            "precip": {
+              "prob": [
+                0.163,
+                0.313,
+                0.524
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                0.9,
+                5.0
+              ],
+              "ens_mean_corrected": 7.5,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.2,
+                  0.31,
+                  0.49
+                ],
+                "ec46": [
+                  0.06,
+                  0.26,
+                  0.68
+                ],
+                "gefs": [
+                  0.17,
+                  0.42,
+                  0.42
+                ]
+              },
+              "shrink": 0.25
+            }
+          },
+          "ptype": {
+            "p_snow": 0.31,
+            "rain_days": 1.04,
+            "snow_days": 0.41,
+            "climatology": {
+              "p_snow": 0.33,
+              "rain_days": 0.62,
+              "snow_days": 0.46
+            }
+          }
+        },
+        {
+          "lead": 2,
+          "start": "2027-01-18",
+          "end": "2027-01-24",
+          "label": "2주 (01.18~01.24)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.341,
+                0.301,
+                0.357
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -2.1,
+                -0.6
+              ],
+              "ens_mean_corrected": -1.9,
+              "weights": {
+                "statistical": 0.23,
+                "ec46": 0.54,
+                "gefs": 0.24
+              },
+              "sources": {
+                "statistical": [
+                  0.18,
+                  0.24,
+                  0.58
+                ],
+                "ec46": [
+                  0.31,
+                  0.31,
+                  0.37
+                ],
+                "gefs": [
+                  0.57,
+                  0.26,
+                  0.17
+                ]
+              },
+              "shrink": 0.35
+            },
+            "cloud": {
+              "prob": [
+                0.293,
+                0.294,
+                0.413
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                49.7,
+                61.2
+              ],
+              "ens_mean_corrected": 60.2,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.39,
+                  0.42
+                ],
+                "ec46": [
+                  0.28,
+                  0.22,
+                  0.51
+                ],
+                "gefs": [
+                  0.29,
+                  0.35,
+                  0.35
+                ]
+              },
+              "shrink": 0.35
+            },
+            "srad": {
+              "prob": [
+                0.352,
+                0.334,
+                0.314
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                9.2,
+                10.4
+              ],
+              "ens_mean_corrected": 9.9,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.51,
+                  0.31,
+                  0.18
+                ],
+                "ec46": [
+                  0.41,
+                  0.37,
+                  0.22
+                ],
+                "gefs": [
+                  0.2,
+                  0.26,
+                  0.54
+                ]
+              },
+              "shrink": 0.35
+            },
+            "precip": {
+              "prob": [
+                0.326,
+                0.326,
+                0.348
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                1.1,
+                4.6
+              ],
+              "ens_mean_corrected": 4.7,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.2,
+                  0.3,
+                  0.5
+                ],
+                "ec46": [
+                  0.31,
+                  0.35,
+                  0.33
+                ],
+                "gefs": [
+                  0.39,
+                  0.26,
+                  0.35
+                ]
+              },
+              "shrink": 0.35
+            }
+          },
+          "ptype": {
+            "p_snow": 0.44,
+            "rain_days": 0.62,
+            "snow_days": 0.55,
+            "climatology": {
+              "p_snow": 0.36,
+              "rain_days": 0.6,
+              "snow_days": 0.47
+            }
+          }
+        },
+        {
+          "lead": 3,
+          "start": "2027-01-25",
+          "end": "2027-01-31",
+          "label": "3주 (01.25~01.31)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.339,
+                0.275,
+                0.386
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -2.0,
+                -0.5
+              ],
+              "ens_mean_corrected": -1.8,
+              "weights": {
+                "statistical": 0.24,
+                "ec46": 0.53,
+                "gefs": 0.23
+              },
+              "sources": {
+                "statistical": [
+                  0.18,
+                  0.26,
+                  0.55
+                ],
+                "ec46": [
+                  0.31,
+                  0.24,
+                  0.45
+                ],
+                "gefs": [
+                  0.57,
+                  0.17,
+                  0.26
+                ]
+              },
+              "shrink": 0.45
+            },
+            "cloud": {
+              "prob": [
+                0.277,
+                0.295,
+                0.428
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                47.0,
+                58.7
+              ],
+              "ens_mean_corrected": 57.6,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.21,
+                  0.35,
+                  0.44
+                ],
+                "ec46": [
+                  0.18,
+                  0.24,
+                  0.58
+                ],
+                "gefs": [
+                  0.35,
+                  0.29,
+                  0.35
+                ]
+              },
+              "shrink": 0.45
+            },
+            "srad": {
+              "prob": [
+                0.339,
+                0.358,
+                0.303
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                10.1,
+                11.4
+              ],
+              "ens_mean_corrected": 10.8,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.51,
+                  0.3,
+                  0.19
+                ],
+                "ec46": [
+                  0.41,
+                  0.43,
+                  0.16
+                ],
+                "gefs": [
+                  0.14,
+                  0.29,
+                  0.57
+                ]
+              },
+              "shrink": 0.45
+            },
+            "precip": {
+              "prob": [
+                0.294,
+                0.388,
+                0.318
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                0.9,
+                4.7
+              ],
+              "ens_mean_corrected": 4.2,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.21,
+                  0.33,
+                  0.47
+                ],
+                "ec46": [
+                  0.26,
+                  0.43,
+                  0.31
+                ],
+                "gefs": [
+                  0.29,
+                  0.48,
+                  0.23
+                ]
+              },
+              "shrink": 0.45
+            }
+          },
+          "ptype": {
+            "p_snow": 0.43,
+            "rain_days": 0.58,
+            "snow_days": 0.59,
+            "climatology": {
+              "p_snow": 0.39,
+              "rain_days": 0.54,
+              "snow_days": 0.53
+            }
+          }
+        },
+        {
+          "lead": 4,
+          "start": "2027-02-01",
+          "end": "2027-02-07",
+          "label": "4주 (02.01~02.07)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.314,
+                0.271,
+                0.415
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -1.8,
+                -0.1
+              ],
+              "ens_mean_corrected": -0.7,
+              "weights": {
+                "statistical": 0.36,
+                "ec46": 0.64
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.26,
+                  0.55
+                ],
+                "ec46": [
+                  0.35,
+                  0.18,
+                  0.47
+                ]
+              },
+              "shrink": 0.5
+            },
+            "cloud": {
+              "prob": [
+                0.259,
+                0.318,
+                0.422
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                45.3,
+                55.7
+              ],
+              "ens_mean_corrected": 57.1,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.22,
+                  0.36,
+                  0.42
+                ],
+                "ec46": [
+                  0.18,
+                  0.29,
+                  0.53
+                ]
+              },
+              "shrink": 0.5
+            },
+            "srad": {
+              "prob": [
+                0.319,
+                0.389,
+                0.292
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                10.9,
+                12.2
+              ],
+              "ens_mean_corrected": 11.2,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.48,
+                  0.3,
+                  0.21
+                ],
+                "ec46": [
+                  0.28,
+                  0.47,
+                  0.26
+                ]
+              },
+              "shrink": 0.5
+            },
+            "precip": {
+              "prob": [
+                0.284,
+                0.368,
+                0.348
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                0.7,
+                4.5
+              ],
+              "ens_mean_corrected": 4.9,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.22,
+                  0.35,
+                  0.43
+                ],
+                "ec46": [
+                  0.24,
+                  0.41,
+                  0.35
+                ]
+              },
+              "shrink": 0.5
+            }
+          },
+          "ptype": {
+            "p_snow": 0.41,
+            "rain_days": 0.55,
+            "snow_days": 0.55,
+            "climatology": {
+              "p_snow": 0.33,
+              "rain_days": 0.57,
+              "snow_days": 0.46
+            }
+          }
+        }
+      ],
+      "dynamical_sources": [
+        "ec46",
+        "gefs"
+      ],
+      "bias": {
+        "temp": "proxy",
+        "cloud": "proxy",
+        "srad": "proxy",
+        "precip": "proxy"
+      }
+    },
+    "honam": {
+      "weeks": [
+        {
+          "lead": 1,
+          "start": "2027-01-11",
+          "end": "2027-01-17",
+          "label": "1주 (01.11~01.17)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.149,
+                0.23,
+                0.621
+              ],
+              "display": [
+                20,
+                20,
+                60
+              ],
+              "normal_range": [
+                -0.0,
+                1.8
+              ],
+              "ens_mean_corrected": 2.7,
+              "weights": {
+                "statistical": 0.5,
+                "ec46": 0.35,
+                "gefs": 0.15
+              },
+              "sources": {
+                "statistical": [
+                  0.13,
+                  0.18,
+                  0.69
+                ],
+                "ec46": [
+                  0.04,
+                  0.2,
+                  0.76
+                ],
+                "gefs": [
+                  0.04,
+                  0.23,
+                  0.73
+                ]
+              },
+              "shrink": 0.25
+            },
+            "cloud": {
+              "prob": [
+                0.157,
+                0.2,
+                0.643
+              ],
+              "display": [
+                20,
+                20,
+                60
+              ],
+              "normal_range": [
+                57.5,
+                68.2
+              ],
+              "ens_mean_corrected": 75.5,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.24,
+                  0.34,
+                  0.42
+                ],
+                "ec46": [
+                  0.04,
+                  0.12,
+                  0.83
+                ],
+                "gefs": [
+                  0.17,
+                  0.17,
+                  0.67
+                ]
+              },
+              "shrink": 0.25
+            },
+            "srad": {
+              "prob": [
+                0.728,
+                0.164,
+                0.109
+              ],
+              "display": [
+                70,
+                20,
+                10
+              ],
+              "normal_range": [
+                8.6,
+                9.6
+              ],
+              "ens_mean_corrected": 7.1,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.51,
+                  0.3,
+                  0.19
+                ],
+                "ec46": [
+                  0.93,
+                  0.06,
+                  0.01
+                ],
+                "gefs": [
+                  0.82,
+                  0.14,
+                  0.04
+                ]
+              },
+              "shrink": 0.25
+            },
+            "precip": {
+              "prob": [
+                0.109,
+                0.167,
+                0.724
+              ],
+              "display": [
+                10,
+                20,
+                70
+              ],
+              "normal_range": [
+                1.6,
+                6.9
+              ],
+              "ens_mean_corrected": 36.9,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.32,
+                  0.49
+                ],
+                "ec46": [
+                  0.01,
+                  0.08,
+                  0.91
+                ],
+                "gefs": [
+                  0.04,
+                  0.1,
+                  0.85
+                ]
+              },
+              "shrink": 0.25
+            }
+          },
+          "ptype": {
+            "p_snow": 0.28,
+            "rain_days": 1.45,
+            "snow_days": 0.43,
+            "climatology": {
+              "p_snow": 0.21,
+              "rain_days": 1.02,
+              "snow_days": 0.31
+            }
+          }
+        },
+        {
+          "lead": 2,
+          "start": "2027-01-18",
+          "end": "2027-01-24",
+          "label": "2주 (01.18~01.24)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.286,
+                0.304,
+                0.409
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -0.1,
+                1.4
+              ],
+              "ens_mean_corrected": 0.1,
+              "weights": {
+                "statistical": 0.45,
+                "ec46": 0.38,
+                "gefs": 0.17
+              },
+              "sources": {
+                "statistical": [
+                  0.13,
+                  0.2,
+                  0.67
+                ],
+                "ec46": [
+                  0.28,
+                  0.41,
+                  0.31
+                ],
+                "gefs": [
+                  0.57,
+                  0.26,
+                  0.17
+                ]
+              },
+              "shrink": 0.35
+            },
+            "cloud": {
+              "prob": [
+                0.198,
+                0.311,
+                0.49
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                56.0,
+                67.7
+              ],
+              "ens_mean_corrected": 69.5,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.26,
+                  0.32,
+                  0.42
+                ],
+                "ec46": [
+                  0.04,
+                  0.31,
+                  0.64
+                ],
+                "gefs": [
+                  0.26,
+                  0.26,
+                  0.48
+                ]
+              },
+              "shrink": 0.35
+            },
+            "srad": {
+              "prob": [
+                0.407,
+                0.35,
+                0.243
+              ],
+              "display": [
+                40,
+                40,
+                20
+              ],
+              "normal_range": [
+                9.1,
+                10.4
+              ],
+              "ens_mean_corrected": 9.4,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.52,
+                  0.29,
+                  0.19
+                ],
+                "ec46": [
+                  0.54,
+                  0.37,
+                  0.08
+                ],
+                "gefs": [
+                  0.2,
+                  0.35,
+                  0.45
+                ]
+              },
+              "shrink": 0.35
+            },
+            "precip": {
+              "prob": [
+                0.29,
+                0.341,
+                0.369
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                1.8,
+                7.2
+              ],
+              "ens_mean_corrected": 7.6,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.18,
+                  0.3,
+                  0.52
+                ],
+                "ec46": [
+                  0.2,
+                  0.39,
+                  0.41
+                ],
+                "gefs": [
+                  0.45,
+                  0.26,
+                  0.29
+                ]
+              },
+              "shrink": 0.35
+            }
+          },
+          "ptype": {
+            "p_snow": 0.34,
+            "rain_days": 1.0,
+            "snow_days": 0.46,
+            "climatology": {
+              "p_snow": 0.23,
+              "rain_days": 1.03,
+              "snow_days": 0.33
+            }
+          }
+        },
+        {
+          "lead": 3,
+          "start": "2027-01-25",
+          "end": "2027-01-31",
+          "label": "3주 (01.25~01.31)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.304,
+                0.267,
+                0.429
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -0.0,
+                1.4
+              ],
+              "ens_mean_corrected": 0.1,
+              "weights": {
+                "statistical": 0.46,
+                "ec46": 0.37,
+                "gefs": 0.16
+              },
+              "sources": {
+                "statistical": [
+                  0.13,
+                  0.19,
+                  0.68
+                ],
+                "ec46": [
+                  0.35,
+                  0.22,
+                  0.43
+                ],
+                "gefs": [
+                  0.54,
+                  0.26,
+                  0.2
+                ]
+              },
+              "shrink": 0.45
+            },
+            "cloud": {
+              "prob": [
+                0.242,
+                0.302,
+                0.457
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                53.9,
+                65.8
+              ],
+              "ens_mean_corrected": 66.9,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.28,
+                  0.3,
+                  0.42
+                ],
+                "ec46": [
+                  0.12,
+                  0.24,
+                  0.64
+                ],
+                "gefs": [
+                  0.23,
+                  0.35,
+                  0.42
+                ]
+              },
+              "shrink": 0.45
+            },
+            "srad": {
+              "prob": [
+                0.368,
+                0.352,
+                0.28
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                9.9,
+                11.3
+              ],
+              "ens_mean_corrected": 10.4,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.53,
+                  0.28,
+                  0.2
+                ],
+                "ec46": [
+                  0.51,
+                  0.37,
+                  0.12
+                ],
+                "gefs": [
+                  0.1,
+                  0.39,
+                  0.51
+                ]
+              },
+              "shrink": 0.45
+            },
+            "precip": {
+              "prob": [
+                0.31,
+                0.331,
+                0.359
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                1.8,
+                6.6
+              ],
+              "ens_mean_corrected": 6.6,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.28,
+                  0.53
+                ],
+                "ec46": [
+                  0.24,
+                  0.35,
+                  0.41
+                ],
+                "gefs": [
+                  0.45,
+                  0.29,
+                  0.26
+                ]
+              },
+              "shrink": 0.45
+            }
+          },
+          "ptype": {
+            "p_snow": 0.35,
+            "rain_days": 0.93,
+            "snow_days": 0.51,
+            "climatology": {
+              "p_snow": 0.28,
+              "rain_days": 0.97,
+              "snow_days": 0.34
+            }
+          }
+        },
+        {
+          "lead": 4,
+          "start": "2027-02-01",
+          "end": "2027-02-07",
+          "label": "4주 (02.01~02.07)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.26,
+                0.303,
+                0.436
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                0.1,
+                1.8
+              ],
+              "ens_mean_corrected": 1.1,
+              "weights": {
+                "statistical": 0.58,
+                "ec46": 0.42
+              },
+              "sources": {
+                "statistical": [
+                  0.14,
+                  0.19,
+                  0.68
+                ],
+                "ec46": [
+                  0.26,
+                  0.39,
+                  0.35
+                ]
+              },
+              "shrink": 0.5
+            },
+            "cloud": {
+              "prob": [
+                0.247,
+                0.307,
+                0.446
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                52.2,
+                63.5
+              ],
+              "ens_mean_corrected": 65.8,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.29,
+                  0.31,
+                  0.4
+                ],
+                "ec46": [
+                  0.14,
+                  0.28,
+                  0.58
+                ]
+              },
+              "shrink": 0.5
+            },
+            "srad": {
+              "prob": [
+                0.403,
+                0.346,
+                0.251
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                10.9,
+                12.1
+              ],
+              "ens_mean_corrected": 10.8,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.51,
+                  0.27,
+                  0.22
+                ],
+                "ec46": [
+                  0.47,
+                  0.37,
+                  0.16
+                ]
+              },
+              "shrink": 0.5
+            },
+            "precip": {
+              "prob": [
+                0.285,
+                0.305,
+                0.41
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                1.7,
+                6.3
+              ],
+              "ens_mean_corrected": 8.0,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.23,
+                  0.29,
+                  0.49
+                ],
+                "ec46": [
+                  0.24,
+                  0.28,
+                  0.49
+                ]
+              },
+              "shrink": 0.5
+            }
+          },
+          "ptype": {
+            "p_snow": 0.38,
+            "rain_days": 0.88,
+            "snow_days": 0.54,
+            "climatology": {
+              "p_snow": 0.29,
+              "rain_days": 0.94,
+              "snow_days": 0.36
+            }
+          }
+        }
+      ],
+      "dynamical_sources": [
+        "ec46",
+        "gefs"
+      ],
+      "bias": {
+        "temp": "own",
+        "cloud": "own",
+        "srad": "own",
+        "precip": "own"
+      }
+    },
+    "yeongnam": {
+      "weeks": [
+        {
+          "lead": 1,
+          "start": "2027-01-11",
+          "end": "2027-01-17",
+          "label": "1주 (01.11~01.17)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.158,
+                0.258,
+                0.584
+              ],
+              "display": [
+                10,
+                30,
+                60
+              ],
+              "normal_range": [
+                -0.1,
+                1.7
+              ],
+              "ens_mean_corrected": 2.7,
+              "weights": {
+                "statistical": 0.43,
+                "ec46": 0.39,
+                "gefs": 0.17
+              },
+              "sources": {
+                "statistical": [
+                  0.12,
+                  0.25,
+                  0.63
+                ],
+                "ec46": [
+                  0.08,
+                  0.22,
+                  0.7
+                ],
+                "gefs": [
+                  0.07,
+                  0.23,
+                  0.7
+                ]
+              },
+              "shrink": 0.25
+            },
+            "cloud": {
+              "prob": [
+                0.113,
+                0.2,
+                0.687
+              ],
+              "display": [
+                10,
+                20,
+                70
+              ],
+              "normal_range": [
+                35.7,
+                50.4
+              ],
+              "ens_mean_corrected": 64.3,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.16,
+                  0.47,
+                  0.37
+                ],
+                "ec46": [
+                  0.01,
+                  0.1,
+                  0.89
+                ],
+                "gefs": [
+                  0.07,
+                  0.17,
+                  0.76
+                ]
+              },
+              "shrink": 0.25
+            },
+            "srad": {
+              "prob": [
+                0.715,
+                0.185,
+                0.1
+              ],
+              "display": [
+                70,
+                20,
+                10
+              ],
+              "normal_range": [
+                9.6,
+                10.9
+              ],
+              "ens_mean_corrected": 7.9,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.46,
+                  0.38,
+                  0.16
+                ],
+                "ec46": [
+                  0.91,
+                  0.08,
+                  0.01
+                ],
+                "gefs": [
+                  0.82,
+                  0.17,
+                  0.01
+                ]
+              },
+              "shrink": 0.25
+            },
+            "precip": {
+              "prob": [
+                0.108,
+                0.194,
+                0.698
+              ],
+              "display": [
+                10,
+                20,
+                70
+              ],
+              "normal_range": [
+                0.4,
+                5.8
+              ],
+              "ens_mean_corrected": 32.0,
+              "weights": {
+                "statistical": 0.11,
+                "ec46": 0.62,
+                "gefs": 0.27
+              },
+              "sources": {
+                "statistical": [
+                  0.17,
+                  0.35,
+                  0.48
+                ],
+                "ec46": [
+                  0.01,
+                  0.1,
+                  0.89
+                ],
+                "gefs": [
+                  0.04,
+                  0.17,
+                  0.79
+                ]
+              },
+              "shrink": 0.25
+            }
+          },
+          "ptype": {
+            "p_snow": 0.09,
+            "rain_days": 1.37,
+            "snow_days": 0.11,
+            "climatology": {
+              "p_snow": 0.06,
+              "rain_days": 0.89,
+              "snow_days": 0.08
+            }
+          }
+        },
+        {
+          "lead": 2,
+          "start": "2027-01-18",
+          "end": "2027-01-24",
+          "label": "2주 (01.18~01.24)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.287,
+                0.324,
+                0.389
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                -0.1,
+                1.6
+              ],
+              "ens_mean_corrected": 0.2,
+              "weights": {
+                "statistical": 0.39,
+                "ec46": 0.42,
+                "gefs": 0.19
+              },
+              "sources": {
+                "statistical": [
+                  0.12,
+                  0.24,
+                  0.64
+                ],
+                "ec46": [
+                  0.29,
+                  0.37,
+                  0.33
+                ],
+                "gefs": [
+                  0.48,
+                  0.35,
+                  0.17
+                ]
+              },
+              "shrink": 0.35
+            },
+            "cloud": {
+              "prob": [
+                0.169,
+                0.299,
+                0.532
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                34.9,
+                49.5
+              ],
+              "ens_mean_corrected": 58.3,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.17,
+                  0.43,
+                  0.4
+                ],
+                "ec46": [
+                  0.08,
+                  0.24,
+                  0.68
+                ],
+                "gefs": [
+                  0.04,
+                  0.32,
+                  0.64
+                ]
+              },
+              "shrink": 0.35
+            },
+            "srad": {
+              "prob": [
+                0.428,
+                0.387,
+                0.185
+              ],
+              "display": [
+                40,
+                40,
+                20
+              ],
+              "normal_range": [
+                10.0,
+                11.6
+              ],
+              "ens_mean_corrected": 10.0,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.46,
+                  0.38,
+                  0.16
+                ],
+                "ec46": [
+                  0.56,
+                  0.35,
+                  0.08
+                ],
+                "gefs": [
+                  0.29,
+                  0.57,
+                  0.14
+                ]
+              },
+              "shrink": 0.35
+            },
+            "precip": {
+              "prob": [
+                0.27,
+                0.367,
+                0.363
+              ],
+              "display": [
+                30,
+                40,
+                30
+              ],
+              "normal_range": [
+                0.6,
+                7.2
+              ],
+              "ens_mean_corrected": 8.3,
+              "weights": {
+                "statistical": 0.11,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.17,
+                  0.33,
+                  0.5
+                ],
+                "ec46": [
+                  0.24,
+                  0.35,
+                  0.41
+                ],
+                "gefs": [
+                  0.26,
+                  0.48,
+                  0.26
+                ]
+              },
+              "shrink": 0.35
+            }
+          },
+          "ptype": {
+            "p_snow": 0.07,
+            "rain_days": 1.04,
+            "snow_days": 0.09,
+            "climatology": {
+              "p_snow": 0.07,
+              "rain_days": 0.92,
+              "snow_days": 0.11
+            }
+          }
+        },
+        {
+          "lead": 3,
+          "start": "2027-01-25",
+          "end": "2027-01-31",
+          "label": "3주 (01.25~01.31)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.317,
+                0.285,
+                0.398
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                0.1,
+                1.7
+              ],
+              "ens_mean_corrected": 0.2,
+              "weights": {
+                "statistical": 0.39,
+                "ec46": 0.42,
+                "gefs": 0.19
+              },
+              "sources": {
+                "statistical": [
+                  0.11,
+                  0.25,
+                  0.64
+                ],
+                "ec46": [
+                  0.35,
+                  0.22,
+                  0.43
+                ],
+                "gefs": [
+                  0.6,
+                  0.29,
+                  0.1
+                ]
+              },
+              "shrink": 0.45
+            },
+            "cloud": {
+              "prob": [
+                0.191,
+                0.304,
+                0.505
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                34.7,
+                48.2
+              ],
+              "ens_mean_corrected": 55.6,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.19,
+                  0.37,
+                  0.44
+                ],
+                "ec46": [
+                  0.04,
+                  0.22,
+                  0.74
+                ],
+                "gefs": [
+                  0.1,
+                  0.39,
+                  0.51
+                ]
+              },
+              "shrink": 0.45
+            },
+            "srad": {
+              "prob": [
+                0.413,
+                0.346,
+                0.241
+              ],
+              "display": [
+                40,
+                40,
+                20
+              ],
+              "normal_range": [
+                11.1,
+                12.5
+              ],
+              "ens_mean_corrected": 11.0,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.48,
+                  0.35,
+                  0.17
+                ],
+                "ec46": [
+                  0.6,
+                  0.28,
+                  0.12
+                ],
+                "gefs": [
+                  0.2,
+                  0.54,
+                  0.26
+                ]
+              },
+              "shrink": 0.45
+            },
+            "precip": {
+              "prob": [
+                0.286,
+                0.336,
+                0.378
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                0.6,
+                5.8
+              ],
+              "ens_mean_corrected": 7.3,
+              "weights": {
+                "statistical": 0.1,
+                "ec46": 0.62,
+                "gefs": 0.28
+              },
+              "sources": {
+                "statistical": [
+                  0.18,
+                  0.31,
+                  0.51
+                ],
+                "ec46": [
+                  0.29,
+                  0.24,
+                  0.47
+                ],
+                "gefs": [
+                  0.17,
+                  0.57,
+                  0.26
+                ]
+              },
+              "shrink": 0.45
+            }
+          },
+          "ptype": {
+            "p_snow": 0.09,
+            "rain_days": 0.9,
+            "snow_days": 0.12,
+            "climatology": {
+              "p_snow": 0.07,
+              "rain_days": 0.85,
+              "snow_days": 0.1
+            }
+          }
+        },
+        {
+          "lead": 4,
+          "start": "2027-02-01",
+          "end": "2027-02-07",
+          "label": "4주 (02.01~02.07)",
+          "vars": {
+            "temp": {
+              "prob": [
+                0.285,
+                0.295,
+                0.42
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                0.4,
+                2.0
+              ],
+              "ens_mean_corrected": 1.2,
+              "weights": {
+                "statistical": 0.51,
+                "ec46": 0.49
+              },
+              "sources": {
+                "statistical": [
+                  0.13,
+                  0.26,
+                  0.62
+                ],
+                "ec46": [
+                  0.35,
+                  0.26,
+                  0.39
+                ]
+              },
+              "shrink": 0.5
+            },
+            "cloud": {
+              "prob": [
+                0.233,
+                0.303,
+                0.464
+              ],
+              "display": [
+                20,
+                30,
+                50
+              ],
+              "normal_range": [
+                34.4,
+                47.4
+              ],
+              "ens_mean_corrected": 54.5,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.2,
+                  0.38,
+                  0.42
+                ],
+                "ec46": [
+                  0.12,
+                  0.26,
+                  0.62
+                ]
+              },
+              "shrink": 0.5
+            },
+            "srad": {
+              "prob": [
+                0.442,
+                0.31,
+                0.249
+              ],
+              "display": [
+                40,
+                30,
+                30
+              ],
+              "normal_range": [
+                11.9,
+                13.2
+              ],
+              "ens_mean_corrected": 11.5,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.46,
+                  0.35,
+                  0.19
+                ],
+                "ec46": [
+                  0.56,
+                  0.28,
+                  0.16
+                ]
+              },
+              "shrink": 0.5
+            },
+            "precip": {
+              "prob": [
+                0.266,
+                0.333,
+                0.401
+              ],
+              "display": [
+                30,
+                30,
+                40
+              ],
+              "normal_range": [
+                0.4,
+                4.8
+              ],
+              "ens_mean_corrected": 7.8,
+              "weights": {
+                "statistical": 0.13,
+                "ec46": 0.87
+              },
+              "sources": {
+                "statistical": [
+                  0.2,
+                  0.33,
+                  0.47
+                ],
+                "ec46": [
+                  0.2,
+                  0.33,
+                  0.47
+                ]
+              },
+              "shrink": 0.5
+            }
+          },
+          "ptype": {
+            "p_snow": 0.17,
+            "rain_days": 0.77,
+            "snow_days": 0.22,
+            "climatology": {
+              "p_snow": 0.12,
+              "rain_days": 0.73,
+              "snow_days": 0.17
+            }
+          }
+        }
+      ],
+      "dynamical_sources": [
+        "ec46",
+        "gefs"
+      ],
+      "bias": {
+        "temp": "own",
+        "cloud": "own",
+        "srad": "own",
+        "precip": "own"
+      }
+    }
+  },
+  "indices": {
+    "nino34": 3.6,
+    "ao": 0.31,
+    "rmm1": 0.0,
+    "rmm2": 0.0
+  },
+  "narrative": "## 해설 (자동 요약)\n**전국**\n- 1주 (01.11~01.17): 기온 평년보다 높음, 운량 평년보다 많음, 일사량 평년보다 적음, 강수량 평년보다 많음\n- 2주 (01.18~01.24): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년과 비슷하거나 적음, 강수량 평년과 대체로 비슷, 눈 올 확률 31%\n- 3주 (01.25~01.31): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년보다 대체로 많음\n- 4주 (02.01~02.07): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년과 대체로 비슷, 눈 올 확률 31%\n**수도권**\n- 1주 (01.11~01.17): 기온 평년보다 높음, 운량 평년보다 많음, 일사량 평년보다 적음, 강수량 평년보다 많음, 눈 올 확률 30%\n- 2주 (01.18~01.24): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년과 대체로 비슷, 눈 올 확률 34%\n- 3주 (01.25~01.31): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년보다 대체로 많음, 눈 올 확률 35%\n- 4주 (02.01~02.07): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년보다 대체로 많음, 눈 올 확률 36%\n**강원**\n- 1주 (01.11~01.17): 기온 평년보다 높음, 운량 평년보다 많음, 일사량 평년보다 적음, 강수량 평년과 비슷, 눈 올 확률 50%\n- 2주 (01.18~01.24): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년과 비슷하거나 적음, 강수량 평년과 대체로 비슷, 눈 올 확률 54%\n- 3주 (01.25~01.31): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년과 대체로 비슷, 눈 올 확률 55%\n- 4주 (02.01~02.07): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년보다 대체로 많음, 눈 올 확률 50%\n**충청**\n- 1주 (01.11~01.17): 기온 평년보다 높음, 운량 평년보다 많음, 일사량 평년보다 적음, 강수량 평년보다 많음, 눈 올 확률 31%\n- 2주 (01.18~01.24): 기온 평년보다 대체로 높음, 운량 평년보다 대체로 많음, 일사량 평년보다 대체로 적음, 강수량 평년보다 대체로 많음, 눈 올 확률 44%\n- 3주 (01.25~01.31): 기온 평년보다 대체로 높음, 운량 평년보다 대체로 많음, 일사량 평년과 대체로 비슷, 강수량 평년과 대체로 비슷, 눈 올 확률 43%\n- 4주 (02.01~02.07): 기온 평년보다 대체로 높음, 운량 평년보다 대체로 많음, 일사량 평년과 대체로 비슷, 강수량 평년과 대체로 비슷, 눈 올 확률 41%\n**호남**\n- 1주 (01.11~01.17): 기온 평년보다 높음, 운량 평년보다 많음, 일사량 평년보다 적음, 강수량 평년보다 많음\n- 2주 (01.18~01.24): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년과 비슷하거나 적음, 강수량 평년보다 대체로 많음, 눈 올 확률 34%\n- 3주 (01.25~01.31): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년보다 대체로 많음, 눈 올 확률 35%\n- 4주 (02.01~02.07): 기온 평년보다 대체로 높음, 운량 평년보다 대체로 많음, 일사량 평년보다 대체로 적음, 강수량 평년보다 대체로 많음, 눈 올 확률 38%\n**경상**\n- 1주 (01.11~01.17): 기온 평년보다 높음, 운량 평년보다 많음, 일사량 평년보다 적음, 강수량 평년보다 많음\n- 2주 (01.18~01.24): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년과 비슷하거나 적음, 강수량 평년과 대체로 비슷\n- 3주 (01.25~01.31): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년과 비슷하거나 적음, 강수량 평년보다 대체로 많음\n- 4주 (02.01~02.07): 기온 평년보다 대체로 높음, 운량 평년보다 많음, 일사량 평년보다 대체로 적음, 강수량 평년보다 대체로 많음"
+}
